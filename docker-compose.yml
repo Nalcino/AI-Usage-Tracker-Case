@@ -1,0 +1,19 @@
+services:
+  localstack:
+    # Versão fixa: as imagens a partir de 2026.03 exigem token de conta.
+    image: localstack/localstack:4.14.0
+    ports:
+      - "127.0.0.1:4566:4566"
+    environment:
+      SERVICES: dynamodb
+      AWS_DEFAULT_REGION: us-east-1
+      DYNAMODB_TABLE: usage-events
+    volumes:
+      - ./infra/localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
+    healthcheck:
+      # Saudável só quando a tabela existe, para a API não subir antes dela.
+      test: ["CMD-SHELL", "awslocal dynamodb describe-table --table-name $$DYNAMODB_TABLE"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 10s
