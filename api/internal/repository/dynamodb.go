@@ -1,9 +1,11 @@
-// Package repository grava e consulta eventos no DynamoDB.
+// Package repository grava e consulta eventos, cadastros e créditos no DynamoDB.
 //
-// Modelagem (uma tabela, dois tipos de item):
+// Modelagem (uma tabela, quatro tipos de item):
 //
-//	Evento:    pk = DEV#<developer_id>   sk = <timestamp UTC>#<event_id>
-//	Controle:  pk = EVENT#<event_id>     sk = EVENT
+//	Evento:    pk = DEV#<developer_id>      sk = <timestamp UTC>#<event_id>
+//	Controle:  pk = EVENT#<event_id>        sk = EVENT
+//	Cadastro:  pk = DEVELOPERS              sk = <developer_id>
+//	Crédito:   pk = CREDIT#<developer_id>   sk = <mês>#<credit_id>
 //
 // O item de controle existe só para garantir que um event_id não se repita.
 package repository
@@ -129,10 +131,11 @@ func (r *DynamoDB) List(ctx context.Context, developerID string, limit int, toke
 	if err != nil {
 		return model.EventPage{}, fmt.Errorf("listar eventos: %w", err)
 	}
-	events, err := toEvents(output.Items)
-	if err != nil {
-		return model.EventPage{}, err
+	var rows []eventItem
+	if err := attributevalue.UnmarshalListOfMaps(output.Items, &rows); err != nil {
+		return model.EventPage{}, fmt.Errorf("ler eventos: %w", err)
 	}
+	events := toEvents(rows)
 
 	page := model.EventPage{Items: events}
 	if len(events) > limit {
@@ -144,30 +147,38 @@ func (r *DynamoDB) List(ctx context.Context, developerID string, limit int, toke
 
 // ListByMonth usa o início da sk (AAAA-MM) para ler só os eventos do mês.
 func (r *DynamoDB) ListByMonth(ctx context.Context, developerID, month string) ([]model.Event, error) {
-	paginator := dynamodb.NewQueryPaginator(r.client, &dynamodb.QueryInput{
-		TableName:              aws.String(r.table),
-		KeyConditionExpression: aws.String("pk = :pk AND begins_with(sk, :month)"),
-		ExpressionAttributeValues: map[string]types.AttributeValue{
-			":pk":    text(developerPK(developerID)),
-			":month": text(month + "-"),
-		},
-	})
+	var rows []eventItem
+	if err := r.queryAll(ctx, developerPK(developerID), month+"-", &rows); err != nil {
+		return nil, fmt.Errorf("consultar mês: %w", err)
+	}
+	return toEvents(rows), nil
+}
+
+// queryAll lê todos os itens de uma partição cuja sk começa com o prefixo e os
+// guarda em target. Prefixo vazio lê a partição inteira.
+func (r *DynamoDB) queryAll(ctx context.Context, pk, prefix string, target any) error {
+	input := &dynamodb.QueryInput{
+		TableName:                 aws.String(r.table),
+		KeyConditionExpression:    aws.String("pk = :pk"),
+		ExpressionAttributeValues: map[string]types.AttributeValue{":pk": text(pk)},
+	}
+	if prefix != "" {
+		input.KeyConditionExpression = aws.String("pk = :pk AND begins_with(sk, :prefix)")
+		input.ExpressionAttributeValues[":prefix"] = text(prefix)
+	}
 
 	// Cada resposta do DynamoDB traz no máximo 1 MB. Sem percorrer todas as
 	// páginas, o resumo de quem usa muito ficaria incompleto.
-	var events []model.Event
+	var items []map[string]types.AttributeValue
+	paginator := dynamodb.NewQueryPaginator(r.client, input)
 	for paginator.HasMorePages() {
 		output, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("consultar mês: %w", err)
+			return err
 		}
-		pageEvents, err := toEvents(output.Items)
-		if err != nil {
-			return nil, err
-		}
-		events = append(events, pageEvents...)
+		items = append(items, output.Items...)
 	}
-	return events, nil
+	return attributevalue.UnmarshalListOfMaps(items, target)
 }
 
 // Ping confirma que a tabela existe e está acessível.
@@ -198,11 +209,7 @@ func key(pk, sk string) map[string]types.AttributeValue {
 }
 
 // toEvents converte os itens da tabela em eventos do model.
-func toEvents(items []map[string]types.AttributeValue) ([]model.Event, error) {
-	var rows []eventItem
-	if err := attributevalue.UnmarshalListOfMaps(items, &rows); err != nil {
-		return nil, fmt.Errorf("ler eventos: %w", err)
-	}
+func toEvents(rows []eventItem) []model.Event {
 	events := make([]model.Event, len(rows))
 	for i, row := range rows {
 		events[i] = model.Event{
@@ -214,7 +221,7 @@ func toEvents(items []map[string]types.AttributeValue) ([]model.Event, error) {
 			Timestamp:   row.Timestamp,
 		}
 	}
-	return events, nil
+	return events
 }
 
 // O next_token é a sk do último evento entregue, em base64 para ir na URL.

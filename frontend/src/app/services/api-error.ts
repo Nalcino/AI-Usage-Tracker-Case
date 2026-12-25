@@ -4,7 +4,7 @@ import { ApiErrorBody } from '../models/usage.model';
 
 /** Traduz uma falha HTTP em uma mensagem para a tela. */
 export function toErrorMessage(error: unknown): string {
-  if (error instanceof HttpErrorResponse && error.status === 400) {
+  if (error instanceof HttpErrorResponse && [400, 404, 409].includes(error.status)) {
     const body = error.error as ApiErrorBody | null;
     const messages = body?.errors?.map((e) => (e.field ? `${e.field} ${e.message}` : e.message));
     if (messages?.length) {

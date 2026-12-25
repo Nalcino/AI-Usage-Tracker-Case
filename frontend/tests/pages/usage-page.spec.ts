@@ -1,21 +1,21 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { App } from '../src/app/app';
-import { appConfig } from '../src/app/app.config';
-import { makePage, makeSummary } from './fixtures';
+import { appConfig } from '../../src/app/app.config';
+import { UsagePage } from '../../src/app/pages/usage-page/usage-page';
+import { makeDashboard, makePage, makeSummary } from '../fixtures';
 
 const EVENTS_URL = '/developers/dev-123/events';
 
-describe('App', () => {
-  let fixture: ComponentFixture<App>;
+describe('UsagePage', () => {
+  let fixture: ComponentFixture<UsagePage>;
   let http: HttpTestingController;
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
       providers: [...appConfig.providers, provideHttpClientTesting()],
     });
-    fixture = TestBed.createComponent(App);
+    fixture = TestBed.createComponent(UsagePage);
     http = TestBed.inject(HttpTestingController);
     await fixture.whenStable();
   });
@@ -41,10 +41,11 @@ describe('App', () => {
   /** Requests pendentes cujo endereço contém o trecho informado. */
   const pending = (part: string) => http.match((r) => r.url.includes(part));
 
-  /** Responde às duas consultas de uma busca. */
+  /** Responde às três consultas de uma busca. */
   async function respond(summary = makeSummary(), page = makePage(['e1'])) {
     pending('/summary').at(-1)!.flush(summary);
     pending('/events').at(-1)!.flush(page);
+    pending('/dashboard').at(-1)!.flush(makeDashboard());
     await fixture.whenStable();
   }
 
@@ -56,7 +57,7 @@ describe('App', () => {
 
     await respond();
     expect(text()).not.toContain('Carregando consumo');
-    expect(text()).toContain('dev-123 · dezembro de 2026');
+    expect(text()).toContain('Ana Lima · dezembro de 2026');
     expect(text()).toContain('US$ 1.182,40');
     expect(text()).toContain('15/12/2026 10:30');
     expect(text()).toContain('40,5 ACUs');
@@ -129,6 +130,25 @@ describe('App', () => {
     await search('dev-123');
     expect(oldSummary.cancelled).toBe(true);
     await respond();
-    expect(text()).toContain('dev-123 ·');
+    expect(text()).toContain('Ana Lima ·');
+  });
+
+  it('mostra orçamento, créditos, dicas e o Claude sem consumo', async () => {
+    await search();
+    await respond();
+    expect(text()).toContain('US$ 93,80 de US$ 170,00');
+    expect(text()).toContain('Migração de projeto');
+    expect(text()).toContain('Dicas de consumo inteligente');
+    expect(text()).toContain('Claude Orçamento anual atingido');
+  });
+
+  it('continua funcionando se só o dashboard falhar', async () => {
+    await search();
+    pending('/summary')[0].flush(makeSummary());
+    pending('/events')[0].flush(makePage(['e1']));
+    pending('/dashboard')[0].flush(null, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+    expect(text()).toContain('Não foi possível carregar o orçamento');
+    expect(text()).toContain('US$ 1.182,40');
   });
 });

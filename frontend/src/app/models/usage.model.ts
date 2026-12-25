@@ -1,12 +1,18 @@
 /** Ferramentas de IA conhecidas pela API. */
 export type Tool = 'devin' | 'copilot' | 'bedrock';
 
-/** Nome de exibição e unidade de "quantity" de cada ferramenta. */
-export const TOOLS: Record<Tool, { label: string; unit: string }> = {
-  devin: { label: 'Devin', unit: 'ACUs' },
-  copilot: { label: 'GitHub Copilot', unit: 'requisições' },
-  bedrock: { label: 'Amazon Bedrock', unit: 'tokens' },
+/**
+ * Nome de exibição, unidade de "quantity" e cor de cada ferramenta. A cor é sempre
+ * a mesma em todos os gráficos, e o trio foi conferido para daltonismo.
+ */
+export const TOOLS: Record<Tool, { label: string; unit: string; color: string }> = {
+  devin: { label: 'Devin', unit: 'ACUs', color: '#1f5fbf' },
+  copilot: { label: 'GitHub Copilot', unit: 'requisições', color: '#ec7000' },
+  bedrock: { label: 'Amazon Bedrock', unit: 'tokens', color: '#0f9d8a' },
 };
+
+/** Ordem fixa das ferramentas nos gráficos. */
+export const TOOL_ORDER: Tool[] = ['devin', 'copilot', 'bedrock'];
 
 /** Consumo acumulado de uma ferramenta no mês. */
 export interface ToolUsage {

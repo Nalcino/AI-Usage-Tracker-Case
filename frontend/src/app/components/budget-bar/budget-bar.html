@@ -1,0 +1,31 @@
+<div class="values">
+  <span>
+    <strong>{{ budget().spent_usd | currency: 'USD' }}</strong>
+    <span class="total"> de {{ budget().total_usd | currency: 'USD' }}</span>
+  </span>
+  <span>
+    <span class="status" [class]="status().level">{{ status().label }}</span>
+    <strong>{{ percent() | number: '1.0-0' }}%</strong>
+  </span>
+</div>
+
+<div class="track" aria-hidden="true">
+  <div class="fill" [style.width.%]="fillWidth()">
+    @for (segment of segments(); track segment.label) {
+      <span [style.flex-grow]="segment.cost" [style.background]="segment.color"></span>
+    } @empty {
+      <span class="single"></span>
+    }
+  </div>
+</div>
+
+@if (segments().length) {
+  <ul>
+    @for (segment of segments(); track segment.label) {
+      <li>
+        <span class="dot" [style.background]="segment.color"></span>{{ segment.label }}
+        <strong>{{ segment.cost | currency: 'USD' }}</strong>
+      </li>
+    }
+  </ul>
+}

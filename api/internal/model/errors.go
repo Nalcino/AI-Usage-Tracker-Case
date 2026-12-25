@@ -10,6 +10,12 @@ var (
 	ErrDuplicateEvent = errors.New("event_id já registrado")
 	// ErrDeveloperNotFound indica que a pessoa não tem nenhum evento.
 	ErrDeveloperNotFound = errors.New("developer sem eventos registrados")
+	// ErrDeveloperNotRegistered indica que a pessoa não foi cadastrada.
+	ErrDeveloperNotRegistered = errors.New("pessoa não cadastrada")
+	// ErrDeveloperExists indica que o developer_id já tem cadastro.
+	ErrDeveloperExists = errors.New("pessoa já cadastrada")
+	// ErrDuplicateCredit indica que o credit_id já foi lançado.
+	ErrDuplicateCredit = errors.New("credit_id já registrado")
 	// ErrInvalidToken indica um next_token que não foi gerado pela API.
 	ErrInvalidToken = errors.New("next_token inválido")
 )

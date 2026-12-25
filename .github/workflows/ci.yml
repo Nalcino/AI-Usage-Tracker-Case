@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (Go)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+      - name: Formatação
+        working-directory: api
+        run: test -z "$(gofmt -l .)"
+      - name: Análise estática
+        working-directory: api
+        run: go vet -tags=integration ./...
+      - name: Testes unitários e de rotas
+        working-directory: api
+        run: go test -race ./tests/...
+      - name: Testes de integração com o LocalStack
+        run: make test-integration
+
+  frontend:
+    name: Frontend (Angular)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx prettier --check src tests
+      - run: npm test -- --watch=false
+      - run: npm run build
+
+  compose:
+    name: Ambiente completo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Subir com docker compose
+        run: docker compose up -d --build --wait --wait-timeout 180
+      - name: Rodar o seed
+        run: ./scripts/seed.sh
+      - name: Consultar a API pelo proxy do frontend
+        run: curl -fsS "http://localhost:4200/api/developers/dev-123/summary?month=2026-12"
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs

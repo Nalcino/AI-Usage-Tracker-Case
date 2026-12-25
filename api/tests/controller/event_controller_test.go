@@ -20,8 +20,10 @@ import (
 
 // memoryRepo substitui o DynamoDB para testar rotas e regras juntas.
 type memoryRepo struct {
-	events []model.Event
-	err    error // quando preenchido, simula o banco fora do ar
+	events     []model.Event
+	developers []model.Developer
+	credits    []model.Credit
+	err        error // quando preenchido, simula o banco fora do ar
 }
 
 // Save guarda o evento na lista e recusa event_id repetido.

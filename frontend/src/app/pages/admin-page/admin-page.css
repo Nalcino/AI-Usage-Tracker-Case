@@ -1,0 +1,32 @@
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  justify-content: space-between;
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.heading label {
+  display: grid;
+  gap: 6px;
+  width: 220px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.heading select {
+  height: 42px;
+}
+
+.notice {
+  margin: 0;
+  padding: 10px 16px;
+  color: #006c10;
+  background: #e7f6e9;
+  border-radius: 8px;
+}

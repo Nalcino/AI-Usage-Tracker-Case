@@ -1,0 +1,67 @@
+.values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.total {
+  color: var(--muted);
+}
+
+.status {
+  margin-right: 10px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+}
+
+.ok {
+  color: #006c10;
+  background: #e7f6e9;
+}
+
+.warning {
+  color: #7a4d00;
+  background: #fff1d1;
+}
+
+.exceeded {
+  color: var(--danger);
+  background: #fdecea;
+}
+
+.track {
+  height: 10px;
+  margin: 10px 0;
+  overflow: hidden;
+  background: #e7e9ee;
+  border-radius: 5px;
+}
+
+/* O espaço de 2px separa as ferramentas sem precisar de borda. */
+.fill {
+  display: flex;
+  gap: 2px;
+  height: 100%;
+}
+
+.fill span {
+  flex: 1 1 0;
+}
+
+.single {
+  background: var(--navy);
+}
+
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  list-style: none;
+}

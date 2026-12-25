@@ -1,0 +1,12 @@
+aside {
+  background: #fff7ef;
+  border-color: #f6cfa8;
+}
+
+p {
+  margin: 0 0 8px;
+}
+
+small {
+  color: var(--muted);
+}

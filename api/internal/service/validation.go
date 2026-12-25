@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -16,6 +17,7 @@ const (
 	maxLimit     = 100
 
 	maxDeveloperIDLength = 256
+	maxTextLength        = 100
 	// Limites de sanidade: evitam gravar números que o DynamoDB não suporta.
 	maxAmount = 1e12
 	minAmount = 1e-100 // menor valor aceito acima de zero
@@ -47,11 +49,11 @@ func ValidateEvent(in model.EventInput, now time.Time) (model.Event, error) {
 	var errs fieldErrors
 
 	event := model.Event{
-		EventID:     parseEventID(in.EventID, &errs),
+		EventID:     parseUUID("event_id", in.EventID, &errs),
 		DeveloperID: parseDeveloperID(in.DeveloperID, &errs),
 		Tool:        parseTool(in.Tool, &errs),
-		Quantity:    parseNumber("quantity", in.Quantity, &errs),
-		CostUSD:     parseNumber("cost_usd", in.CostUSD, &errs),
+		Quantity:    parsePositive("quantity", in.Quantity, &errs),
+		CostUSD:     parseNonNegative("cost_usd", in.CostUSD, &errs),
 		Timestamp:   parseTimestamp(in.Timestamp, now, &errs),
 	}
 
@@ -61,16 +63,16 @@ func ValidateEvent(in model.EventInput, now time.Time) (model.Event, error) {
 	return event, nil
 }
 
-// parseEventID exige um UUID no formato padrão.
-func parseEventID(value any, errs *fieldErrors) string {
-	text, ok := requiredText("event_id", value, errs)
+// parseUUID exige um UUID no formato padrão.
+func parseUUID(field string, value any, errs *fieldErrors) string {
+	text, ok := requiredText(field, value, errs)
 	if !ok {
 		return ""
 	}
 	id, err := uuid.Parse(text)
 	// uuid.Parse aceita outros formatos (sem hífens, entre chaves); exigimos o padrão.
 	if err != nil || len(text) != 36 {
-		errs.add("event_id", "deve ser um UUID válido")
+		errs.add(field, "deve ser um UUID válido")
 		return ""
 	}
 	// String() devolve em minúsculas: o mesmo UUID em maiúsculas também é duplicado.
@@ -105,26 +107,70 @@ func parseTool(value any, errs *fieldErrors) string {
 	}
 }
 
-// parseNumber valida quantity (maior que 0) e cost_usd (maior ou igual a 0).
-func parseNumber(field string, value any, errs *fieldErrors) float64 {
+// parsePositive exige um número maior que 0.
+func parsePositive(field string, value any, errs *fieldErrors) float64 {
+	number, ok := parseNumber(field, value, errs)
+	if ok && number <= 0 {
+		errs.add(field, "deve ser maior que 0")
+	}
+	return number
+}
+
+// parseNonNegative exige um número maior ou igual a 0.
+func parseNonNegative(field string, value any, errs *fieldErrors) float64 {
+	number, ok := parseNumber(field, value, errs)
+	if ok && number < 0 {
+		errs.add(field, "deve ser maior ou igual a 0")
+	}
+	return number
+}
+
+// parseNumber exige um número que o DynamoDB consiga guardar.
+func parseNumber(field string, value any, errs *fieldErrors) (float64, bool) {
 	if value == nil {
 		errs.add(field, msgRequired)
-		return 0
+		return 0, false
 	}
 	number, ok := value.(float64)
 	switch {
 	case !ok:
 		errs.add(field, "deve ser um número")
-	case field == "quantity" && number <= 0:
-		errs.add(field, "deve ser maior que 0")
-	case number < 0:
-		errs.add(field, "deve ser maior ou igual a 0")
 	case number > maxAmount:
 		errs.add(field, "deve ser no máximo 1000000000000")
 	case number > 0 && number < minAmount:
 		errs.add(field, "é pequeno demais")
+	default:
+		return number, true
 	}
-	return number
+	return 0, false
+}
+
+// parseName exige um nome não vazio e de tamanho razoável.
+func parseName(value any, errs *fieldErrors) string {
+	text, ok := requiredText("name", value, errs)
+	if ok {
+		checkLength("name", text, errs)
+	}
+	return text
+}
+
+// parseReason aceita um motivo opcional.
+func parseReason(value any, errs *fieldErrors) string {
+	if value == nil || value == "" {
+		return ""
+	}
+	text, ok := requiredText("reason", value, errs)
+	if ok {
+		checkLength("reason", text, errs)
+	}
+	return text
+}
+
+// checkLength limita o tamanho dos textos livres.
+func checkLength(field, text string, errs *fieldErrors) {
+	if utf8.RuneCountInString(text) > maxTextLength {
+		errs.add(field, fmt.Sprintf("deve ter no máximo %d caracteres", maxTextLength))
+	}
 }
 
 // parseTimestamp exige uma data ISO-8601 que não esteja no futuro e a converte para UTC.
@@ -182,9 +228,18 @@ func parseMonth(value string, now time.Time, errs *fieldErrors) string {
 	if value == "" {
 		return now.UTC().Format(monthLayout)
 	}
-	if _, err := time.Parse(monthLayout, value); err != nil {
+	return parseRequiredMonth(value, errs)
+}
+
+// parseRequiredMonth exige um mês no formato AAAA-MM.
+func parseRequiredMonth(value any, errs *fieldErrors) string {
+	text, ok := requiredText("month", value, errs)
+	if !ok {
+		return ""
+	}
+	if _, err := time.Parse(monthLayout, text); err != nil {
 		errs.add("month", "deve estar no formato AAAA-MM (ex.: 2026-12)")
 		return ""
 	}
-	return value
+	return text
 }

@@ -1,0 +1,46 @@
+<article class="card">
+  <div class="heading">
+    <h2>
+      {{ developer().name }} <small>{{ developer().developer_id }}</small>
+    </h2>
+    <div class="actions">
+      <a
+        class="button secondary"
+        routerLink="/"
+        [queryParams]="{ developer: developer().developer_id, month: month() }"
+        >Ver detalhes</a
+      >
+      <button type="button" class="secondary" (click)="openLimit()">Editar limite</button>
+      <button type="button" class="secondary" (click)="openCredit()">Adicionar crédito</button>
+    </div>
+  </div>
+
+  <app-budget-bar [budget]="developer().budget" [byTool]="developer().by_tool" />
+
+  @switch (panel()) {
+    @case ('limit') {
+      <form class="inline-form" [formGroup]="limitForm" (ngSubmit)="saveLimit()">
+        <label>
+          Novo limite mensal (US$)
+          <input type="number" min="0" step="0.01" formControlName="amount" />
+        </label>
+        <button type="submit" [disabled]="saving()">Salvar limite</button>
+        <button type="button" class="secondary" (click)="close()">Cancelar</button>
+      </form>
+    }
+    @case ('credit') {
+      <form class="inline-form" [formGroup]="creditForm" (ngSubmit)="saveCredit()">
+        <label>
+          Crédito para {{ monthLabel(month()) }} (US$)
+          <input type="number" min="0.01" step="0.01" formControlName="amount" />
+        </label>
+        <label>Motivo (opcional) <input formControlName="reason" autocomplete="off" /></label>
+        <button type="submit" [disabled]="saving()">Liberar crédito</button>
+        <button type="button" class="secondary" (click)="close()">Cancelar</button>
+      </form>
+    }
+  }
+  @if (panel() && error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</article>

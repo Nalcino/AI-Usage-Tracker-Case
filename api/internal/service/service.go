@@ -10,9 +10,15 @@ import (
 	"github.com/Nalcino/AI-Usage-Tracker-Case/api/internal/model"
 )
 
-// Repository é o que o service precisa do banco. A interface fica aqui, em quem
-// usa, e permite trocar o DynamoDB por uma versão em memória nos testes.
+// Repository é tudo o que o service precisa do banco. As interfaces ficam aqui, em
+// quem usa, e permitem trocar o DynamoDB por uma versão em memória nos testes.
 type Repository interface {
+	EventRepository
+	BudgetRepository
+}
+
+// EventRepository é o que as regras de eventos precisam do banco.
+type EventRepository interface {
 	// Save grava o evento ou devolve model.ErrDuplicateEvent.
 	Save(ctx context.Context, event model.Event) error
 	// List devolve uma página, do evento mais recente para o mais antigo.
@@ -85,15 +91,23 @@ func (s *Service) MonthlySummary(ctx context.Context, developerID, monthParam st
 		return model.Summary{}, err
 	}
 	if len(events) == 0 {
-		page, err := s.repo.List(ctx, developerID, 1, "")
-		if err != nil {
+		if err := s.ensureHasEvents(ctx, developerID); err != nil {
 			return model.Summary{}, err
-		}
-		if len(page.Items) == 0 {
-			return model.Summary{}, model.ErrDeveloperNotFound
 		}
 	}
 	return Summarize(developerID, month, events), nil
+}
+
+// ensureHasEvents devolve ErrDeveloperNotFound se a pessoa nunca teve eventos.
+func (s *Service) ensureHasEvents(ctx context.Context, developerID string) error {
+	page, err := s.repo.List(ctx, developerID, 1, "")
+	if err != nil {
+		return err
+	}
+	if len(page.Items) == 0 {
+		return model.ErrDeveloperNotFound
+	}
+	return nil
 }
 
 // Healthy confirma que a API consegue acessar o banco.

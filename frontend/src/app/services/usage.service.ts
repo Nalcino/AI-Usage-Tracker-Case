@@ -2,9 +2,10 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import { Dashboard } from '../models/budget.model';
 import { EventPage, UsageSummary } from '../models/usage.model';
 
-/** Único ponto do frontend que conhece os endpoints da API. */
+/** Consultas de consumo de uma pessoa. */
 @Injectable({ providedIn: 'root' })
 export class UsageService {
   private readonly http = inject(HttpClient);
@@ -20,6 +21,13 @@ export class UsageService {
   getEvents(developerId: string, nextToken?: string): Observable<EventPage> {
     return this.http.get<EventPage>(`${this.developerUrl(developerId)}/events`, {
       params: nextToken ? { limit: 10, next_token: nextToken } : { limit: 10 },
+    });
+  }
+
+  /** Busca orçamento, créditos e consumo diário de uma pessoa em um mês. */
+  getDashboard(developerId: string, month: string): Observable<Dashboard> {
+    return this.http.get<Dashboard>(`${this.developerUrl(developerId)}/dashboard`, {
+      params: { month },
     });
   }
 

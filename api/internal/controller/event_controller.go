@@ -35,19 +35,20 @@ func New(svc *service.Service, logger *slog.Logger) http.Handler {
 	mux.HandleFunc("GET /developers/{developer_id}/summary", c.getSummary)
 	mux.HandleFunc("GET /health", c.health)
 
+	// Extras do case: dashboard e visão administrativa.
+	mux.HandleFunc("GET /developers/{developer_id}/dashboard", c.getDashboard)
+	mux.HandleFunc("GET /admin/developers", c.getTeamUsage)
+	mux.HandleFunc("POST /admin/developers", c.createDeveloper)
+	mux.HandleFunc("PUT /admin/developers/{developer_id}/limit", c.updateLimit)
+	mux.HandleFunc("POST /admin/developers/{developer_id}/credits", c.createCredit)
+
 	return logRequests(logger, mux)
 }
 
 // createEvent atende POST /events: lê o JSON e registra o evento.
 func (c *Controller) createEvent(w http.ResponseWriter, r *http.Request) {
 	var input model.EventInput
-	if err := decodeJSON(w, r, &input); err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
-			c.writeErrors(w, r, http.StatusRequestEntityTooLarge, model.FieldError{Field: "body", Message: "é grande demais"})
-			return
-		}
-		c.writeErrors(w, r, http.StatusBadRequest, model.FieldError{Field: "body", Message: "deve ser um objeto JSON válido"})
+	if !c.readJSON(w, r, &input) {
 		return
 	}
 
@@ -129,6 +130,12 @@ func (c *Controller) handleError(w http.ResponseWriter, r *http.Request, err err
 		c.writeErrors(w, r, http.StatusConflict, model.FieldError{Field: "event_id", Message: "já foi registrado"})
 	case errors.Is(err, model.ErrDeveloperNotFound):
 		c.writeErrors(w, r, http.StatusNotFound, model.FieldError{Field: "developer_id", Message: "não tem eventos registrados"})
+	case errors.Is(err, model.ErrDeveloperNotRegistered):
+		c.writeErrors(w, r, http.StatusNotFound, model.FieldError{Field: "developer_id", Message: "não está cadastrado"})
+	case errors.Is(err, model.ErrDeveloperExists):
+		c.writeErrors(w, r, http.StatusConflict, model.FieldError{Field: "developer_id", Message: "já está cadastrado"})
+	case errors.Is(err, model.ErrDuplicateCredit):
+		c.writeErrors(w, r, http.StatusConflict, model.FieldError{Field: "credit_id", Message: "já foi registrado"})
 	default:
 		// O detalhe vai só para o log; o cliente não deve ver erros internos.
 		c.logger.ErrorContext(r.Context(), "erro interno", "request_id", requestID(r), "error", err)
@@ -151,6 +158,21 @@ func (c *Controller) writeJSON(w http.ResponseWriter, r *http.Request, status in
 	if err := json.NewEncoder(w).Encode(body); err != nil {
 		c.logger.ErrorContext(r.Context(), "falha ao escrever resposta", "request_id", requestID(r), "error", err)
 	}
+}
+
+// readJSON lê o corpo para target. Se não conseguir, já responde o erro e devolve false.
+func (c *Controller) readJSON(w http.ResponseWriter, r *http.Request, target any) bool {
+	err := decodeJSON(w, r, target)
+	if err == nil {
+		return true
+	}
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		c.writeErrors(w, r, http.StatusRequestEntityTooLarge, model.FieldError{Field: "body", Message: "é grande demais"})
+		return false
+	}
+	c.writeErrors(w, r, http.StatusBadRequest, model.FieldError{Field: "body", Message: "deve ser um objeto JSON válido"})
+	return false
 }
 
 // decodeJSON lê exatamente um valor JSON, com tamanho limitado.

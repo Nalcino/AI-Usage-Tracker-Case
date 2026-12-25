@@ -1,46 +1,29 @@
 <header>
   <div class="container">
-    <h1>AI Usage Tracker</h1>
-    <p>Consumo de ferramentas de IA por pessoa desenvolvedora</p>
+    <div>
+      <h1>AI Usage Tracker</h1>
+      <p>Consumo de ferramentas de IA por pessoa desenvolvedora</p>
+    </div>
+    <nav aria-label="Principal">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{
+          paths: 'exact',
+          queryParams: 'ignored',
+          fragment: 'ignored',
+          matrixParams: 'ignored',
+        }"
+        >Consumo</a
+      >
+      <a routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page"
+        >Administração</a
+      >
+    </nav>
   </div>
 </header>
 
 <main class="container">
-  @let view = state();
-  <app-search-form [loading]="view.status === 'loading'" (search)="search($event)" />
-
-  @switch (view.status) {
-    @case ('idle') {
-      <p class="card message">Informe um ID e um mês para ver o consumo.</p>
-    }
-    @case ('loading') {
-      <p class="card message" role="status">Carregando consumo…</p>
-    }
-    @case ('empty') {
-      <p class="card message" role="status">
-        Nenhum evento encontrado para <strong>{{ view.developerId }}</strong>. Confira se o ID está
-        correto.
-      </p>
-    }
-    @case ('error') {
-      <div class="card message" role="alert">
-        <p class="error">{{ view.message }}</p>
-        <button type="button" class="secondary" (click)="retry()">Tentar novamente</button>
-      </div>
-    }
-    @case ('success') {
-      <h2 class="result-title">
-        {{ view.summary.developer_id }} · {{ monthLabel(view.summary.month) }}
-      </h2>
-      <app-summary-cards [summary]="view.summary" />
-      <app-tool-table [byTool]="view.summary.by_tool" />
-      <app-event-list
-        [events]="view.page.items"
-        [hasMore]="!!view.page.next_token"
-        [loadingMore]="more().loading"
-        [error]="more().error"
-        (loadMore)="loadMore()"
-      />
-    }
-  }
+  <router-outlet />
 </main>
