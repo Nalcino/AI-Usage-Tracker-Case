@@ -4,7 +4,7 @@ import { Component, computed, input } from '@angular/core';
 import { TOOLS, Tool, UsageSummary } from '../../models/usage.model';
 
 /** Ferramentas exibidas sem consumo, só com o motivo. Não existem na API. */
-const BLOCKED_TOOLS = [{ label: 'Claude', reason: 'Orçamento anual atingido' }];
+const BLOCKED_TOOLS = [{ label: 'Claude', reason: 'Indisponível no momento' }];
 
 /** Tabela com o consumo do mês separado por ferramenta. */
 @Component({

@@ -7,7 +7,7 @@
   padding: 2px 10px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--danger);
-  background: #fdecea;
+  color: var(--muted);
+  background: #eef0f4;
   border-radius: 999px;
 }
