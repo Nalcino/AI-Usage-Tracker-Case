@@ -1,0 +1,44 @@
+form {
+  display: grid;
+  grid-template-columns: 1fr 220px auto;
+  gap: 16px;
+  align-items: start;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+input,
+select,
+button {
+  height: 42px;
+}
+
+/* Alinha o botão com os campos, que têm um rótulo acima. */
+button {
+  margin-top: 27px;
+}
+
+.field-error {
+  min-height: 18px;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+@media (max-width: 640px) {
+  form {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  button {
+    margin-top: 8px;
+  }
+}
