@@ -1,0 +1,29 @@
+<form class="card" [formGroup]="form" (ngSubmit)="submit()">
+  <div class="field">
+    <label for="developer-id">ID da pessoa desenvolvedora</label>
+    <input
+      id="developer-id"
+      formControlName="developerId"
+      placeholder="ex.: dev-123"
+      autocomplete="off"
+      aria-describedby="developer-id-error"
+      [attr.aria-invalid]="form.controls.developerId.touched && form.controls.developerId.invalid"
+    />
+    <span id="developer-id-error" class="field-error">
+      @if (form.controls.developerId.touched && form.controls.developerId.invalid) {
+        Informe o ID da pessoa desenvolvedora.
+      }
+    </span>
+  </div>
+
+  <div class="field">
+    <label for="month">Mês</label>
+    <select id="month" formControlName="month">
+      @for (month of months; track month.value) {
+        <option [value]="month.value">{{ month.label }}</option>
+      }
+    </select>
+  </div>
+
+  <button type="submit" [disabled]="loading()">Consultar</button>
+</form>

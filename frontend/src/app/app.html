@@ -1,0 +1,29 @@
+<header>
+  <div class="container">
+    <div>
+      <h1>AI Usage Tracker</h1>
+      <p>Consumo de ferramentas de IA por pessoa desenvolvedora</p>
+    </div>
+    <nav aria-label="Principal">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{
+          paths: 'exact',
+          queryParams: 'ignored',
+          fragment: 'ignored',
+          matrixParams: 'ignored',
+        }"
+        >Consumo</a
+      >
+      <a routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page"
+        >Administração</a
+      >
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <router-outlet />
+</main>

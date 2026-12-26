@@ -1,0 +1,20 @@
+<dl>
+  <div class="card">
+    <dt>Custo total</dt>
+    <dd>{{ summary().total_cost_usd | currency: 'USD' }}</dd>
+  </div>
+  <div class="card">
+    <dt>Total de eventos</dt>
+    <dd>{{ summary().total_events | number }}</dd>
+  </div>
+  <div class="card">
+    <dt>Última atividade no mês (UTC)</dt>
+    <dd>
+      @if (summary().last_activity; as last) {
+        {{ last | date: 'dd/MM/yyyy HH:mm' : 'UTC' }}
+      } @else {
+        —
+      }
+    </dd>
+  </div>
+</dl>

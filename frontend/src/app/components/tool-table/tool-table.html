@@ -1,0 +1,43 @@
+<section class="card">
+  <h2>Consumo por ferramenta</h2>
+  @if (!rows().length) {
+    <p class="muted">Nenhum consumo registrado neste mês.</p>
+  }
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Ferramenta</th>
+          <th scope="col" class="number">Quantidade</th>
+          <th scope="col" class="number">Eventos</th>
+          <th scope="col" class="number">Custo</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.label) {
+          <tr>
+            <td>
+              {{ row.label }}
+              @if (blocked()) {
+                <span class="reason danger">Bloqueado</span>
+              }
+            </td>
+            <td class="number">{{ row.quantity | number }} {{ row.unit }}</td>
+            <td class="number">{{ row.events | number }}</td>
+            <td class="number">{{ row.cost_usd | currency: 'USD' }}</td>
+          </tr>
+        }
+        @for (tool of unavailable; track tool.label) {
+          <tr class="unavailable">
+            <td>
+              {{ tool.label }} <span class="reason">{{ tool.reason }}</span>
+            </td>
+            <td class="number">0 tokens</td>
+            <td class="number">0</td>
+            <td class="number">{{ 0 | currency: 'USD' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

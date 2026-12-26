@@ -1,0 +1,58 @@
+<div class="heading">
+  <h2>Administração</h2>
+  <label>
+    Mês
+    <select [ngModel]="month()" (ngModelChange)="changeMonth($event)">
+      @for (option of months; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+@if (notice()) {
+  <p class="notice" role="status">✓ {{ notice() }}</p>
+}
+
+@let current = load();
+@if (current.status === 'error') {
+  <div class="card message" role="alert">
+    <p class="error">{{ current.message }}</p>
+    <button type="button" class="secondary" (click)="reload()">Tentar novamente</button>
+  </div>
+}
+
+@if (team(); as team) {
+  <section class="card">
+    <h2>Consumo do time</h2>
+    <app-budget-bar [budget]="team.budget" [byTool]="byTool()" />
+  </section>
+
+  <app-developer-form (created)="reload($event + ' agora faz parte do time.')" />
+
+  <div class="inline-form">
+    <label>
+      Buscar por nome ou ID
+      <input type="search" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </label>
+    <label>
+      Ordenar por
+      <select [ngModel]="order()" (ngModelChange)="order.set($event)">
+        <option value="name">Nome (A-Z)</option>
+        <option value="spent">Maior consumo</option>
+        <option value="percent">Mais perto do limite</option>
+      </select>
+    </label>
+  </div>
+
+  <p class="muted">
+    {{ developers().length }} {{ developers().length === 1 ? 'pessoa' : 'pessoas' }}
+  </p>
+  @for (developer of developers(); track developer.developer_id) {
+    <app-developer-card [developer]="developer" [month]="month()" (changed)="reload($event)" />
+  } @empty {
+    <p class="card message">Nenhuma pessoa encontrada.</p>
+  }
+} @else if (current.status === 'loading') {
+  <p class="card message" role="status">Carregando time…</p>
+}

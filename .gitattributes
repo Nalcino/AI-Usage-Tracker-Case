@@ -1,0 +1,3 @@
+# Scripts sempre com fim de linha LF: com CRLF (Windows) eles não rodam no container.
+*.sh text eol=lf
+*.csv text eol=lf

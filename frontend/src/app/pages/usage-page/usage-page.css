@@ -1,0 +1,7 @@
+/* Aviso de cota atingida, no topo do resultado. */
+.blocked-notice {
+  margin: 0;
+  color: var(--danger);
+  background: #fdecea;
+  border-color: var(--danger);
+}

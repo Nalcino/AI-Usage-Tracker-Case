@@ -1,0 +1,428 @@
+openapi: 3.1.0
+info:
+  title: AI Usage Tracker API
+  version: 1.0.0
+  description: Registra e consulta eventos de consumo de ferramentas de IA. Datas e meses são em UTC.
+servers:
+  - url: http://localhost:8080
+security: []
+tags:
+  - name: Eventos
+    description: Registro e listagem de eventos de consumo
+  - name: Resumo
+    description: Consumo consolidado por mês
+  - name: Administração
+    description: Complemento ao case; sem autenticação, só para demonstração local
+  - name: Operação
+    description: Monitoramento da API
+paths:
+  /events:
+    post:
+      operationId: createEvent
+      tags: [Eventos]
+      summary: Registra um evento de consumo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Event' }
+      responses:
+        '201':
+          description: Evento gravado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Event' }
+        '400':
+          description: Evento inválido; a lista traz todos os problemas encontrados
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Errors' }
+              example:
+                errors:
+                  - { field: tool, message: 'deve ser um de: devin, copilot, bedrock' }
+                  - { field: quantity, message: deve ser maior que 0 }
+        '409':
+          description: O event_id já foi registrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Errors' }
+        '413':
+          description: Corpo maior que 64 KB
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Errors' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /developers/{developer_id}/events:
+    get:
+      operationId: listEvents
+      tags: [Eventos]
+      summary: Lista os eventos de uma pessoa, do mais recente para o mais antigo
+      parameters:
+        - $ref: '#/components/parameters/DeveloperId'
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: next_token
+          in: query
+          description: Valor de next_token da página anterior
+          schema: { type: string }
+      responses:
+        '200':
+          description: Página de eventos. Sem next_token, é a última.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /developers/{developer_id}/summary:
+    get:
+      operationId: getSummary
+      tags: [Resumo]
+      summary: Resume o consumo de uma pessoa em um mês
+      parameters:
+        - $ref: '#/components/parameters/DeveloperId'
+        - $ref: '#/components/parameters/Month'
+      responses:
+        '200':
+          description: Resumo do mês. Vem zerado se a pessoa só tem eventos em outros meses.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Summary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /developers/{developer_id}/dashboard:
+    get:
+      operationId: getDashboard
+      tags: [Resumo]
+      summary: Orçamento, créditos e consumo diário de uma pessoa em um mês
+      parameters:
+        - $ref: '#/components/parameters/DeveloperId'
+        - $ref: '#/components/parameters/Month'
+      responses:
+        '200':
+          description: Dados do mês. O orçamento é null para quem não está cadastrado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dashboard' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /developers/{developer_id}/access:
+    get:
+      operationId: getAccess
+      tags: [Administração]
+      summary: Diz se a pessoa ainda pode usar as ferramentas de IA
+      description: >-
+        Deve ser consultado antes do uso. Quem não está cadastrado não tem cota e fica liberado.
+        O registro em POST /events não é afetado pelo bloqueio.
+      parameters:
+        - $ref: '#/components/parameters/DeveloperId'
+        - $ref: '#/components/parameters/Month'
+      responses:
+        '200':
+          description: Situação da pessoa no mês
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Access' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /admin/developers:
+    get:
+      operationId: getTeamUsage
+      tags: [Administração]
+      summary: Consumo e orçamento de todas as pessoas cadastradas
+      parameters:
+        - $ref: '#/components/parameters/Month'
+      responses:
+        '200':
+          description: Total do time e detalhe por pessoa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeamUsage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      operationId: createDeveloper
+      tags: [Administração]
+      summary: Cadastra uma pessoa com limite mensal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Developer' }
+      responses:
+        '201':
+          description: Pessoa cadastrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Developer' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /admin/developers/{developer_id}/limit:
+    put:
+      operationId: updateLimit
+      tags: [Administração]
+      summary: Troca o limite mensal de uma pessoa
+      parameters:
+        - $ref: '#/components/parameters/DeveloperId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [monthly_limit_usd]
+              properties:
+                monthly_limit_usd: { type: number, minimum: 0, examples: [150] }
+      responses:
+        '200':
+          description: Cadastro com o novo limite
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Developer' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /admin/developers/{developer_id}/credits:
+    post:
+      operationId: createCredit
+      tags: [Administração]
+      summary: Libera um crédito extra em um mês
+      parameters:
+        - $ref: '#/components/parameters/DeveloperId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewCredit' }
+      responses:
+        '201':
+          description: Crédito liberado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Credit' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
+  /health:
+    get:
+      operationId: getHealth
+      tags: [Operação]
+      summary: Informa se a API está no ar e acessa o DynamoDB
+      responses:
+        '200':
+          description: Tudo funcionando
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example: { status: ok }
+        '503':
+          description: O DynamoDB não respondeu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example: { status: unavailable }
+components:
+  parameters:
+    DeveloperId:
+      name: developer_id
+      in: path
+      required: true
+      schema: { type: string, maxLength: 256 }
+      example: dev-123
+    Month:
+      name: month
+      in: query
+      description: Mês no formato AAAA-MM. Sem ele, usa o mês corrente.
+      schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', examples: ['2026-12'] }
+  responses:
+    Conflict:
+      description: Já existe um registro com esse identificador
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Errors' }
+    BadRequest:
+      description: Parâmetro inválido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Errors' }
+    NotFound:
+      description: A pessoa não tem eventos ou não está cadastrada
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Errors' }
+    InternalError:
+      description: Erro interno; o detalhe fica no log, localizável pelo cabeçalho X-Request-ID
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Errors' }
+  schemas:
+    Tool:
+      type: string
+      enum: [devin, copilot, bedrock]
+    Event:
+      type: object
+      required: [event_id, developer_id, tool, quantity, cost_usd, timestamp]
+      properties:
+        event_id: { type: string, format: uuid, examples: ['8f14e45f-ceea-4c6a-a1b2-3d4e5f6a7b8c'] }
+        developer_id: { type: string, minLength: 1, maxLength: 256, examples: [dev-123] }
+        tool: { $ref: '#/components/schemas/Tool' }
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1000000000000
+          description: ACUs (devin), requisições (copilot) ou tokens (bedrock)
+          examples: [12.5]
+        cost_usd: { type: number, minimum: 0, maximum: 1000000000000, examples: [28.13] }
+        timestamp:
+          type: string
+          format: date-time
+          description: Não pode estar no futuro
+          examples: ['2026-12-15T10:30:00Z']
+    EventItem:
+      type: object
+      required: [event_id, tool, quantity, cost_usd, timestamp]
+      properties:
+        event_id: { type: string, format: uuid }
+        tool: { $ref: '#/components/schemas/Tool' }
+        quantity: { type: number }
+        cost_usd: { type: number }
+        timestamp: { type: string, format: date-time }
+    EventPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/EventItem' }
+        next_token: { type: string }
+    ToolUsage:
+      type: object
+      required: [quantity, cost_usd, events]
+      properties:
+        quantity: { type: number }
+        cost_usd: { type: number }
+        events: { type: integer }
+    Summary:
+      type: object
+      required: [developer_id, month, total_cost_usd, total_events, by_tool, last_activity]
+      properties:
+        developer_id: { type: string }
+        month: { type: string, examples: ['2026-12'] }
+        total_cost_usd: { type: number }
+        total_events: { type: integer }
+        by_tool:
+          type: object
+          description: Só traz as ferramentas usadas no mês
+          additionalProperties: { $ref: '#/components/schemas/ToolUsage' }
+        last_activity: { type: ['string', 'null'], format: date-time }
+    Developer:
+      type: object
+      required: [developer_id, name, monthly_limit_usd]
+      properties:
+        developer_id: { type: string, minLength: 1, maxLength: 256, examples: [dev-321] }
+        name: { type: string, minLength: 1, maxLength: 100, examples: [Ana Lima] }
+        monthly_limit_usd: { type: number, minimum: 0, examples: [100] }
+    NewCredit:
+      type: object
+      required: [credit_id, month, amount_usd]
+      properties:
+        credit_id: { type: string, format: uuid, description: Gerado por quem envia; impede lançar o crédito duas vezes }
+        month: { type: string, examples: ['2026-12'] }
+        amount_usd: { type: number, exclusiveMinimum: 0, examples: [50] }
+        reason: { type: string, maxLength: 100 }
+    Credit:
+      allOf:
+        - $ref: '#/components/schemas/NewCredit'
+        - type: object
+          required: [developer_id, reason, created_at]
+          properties:
+            developer_id: { type: string }
+            created_at: { type: string, format: date-time }
+    Budget:
+      type: object
+      required: [monthly_limit_usd, credits_usd, total_usd, spent_usd, blocked]
+      properties:
+        monthly_limit_usd: { type: number }
+        credits_usd: { type: number }
+        total_usd: { type: number, description: Limite mais créditos }
+        spent_usd: { type: number }
+        blocked: { type: boolean, description: Cota da pessoa atingida; sempre false no total do time }
+    Access:
+      type: object
+      required: [developer_id, month, allowed, reason, budget]
+      properties:
+        developer_id: { type: string }
+        month: { type: string }
+        allowed: { type: boolean }
+        reason: { type: string, description: Vazio quando o uso está liberado, examples: [Cota mensal atingida] }
+        budget:
+          description: Null para quem não está cadastrado
+          oneOf:
+            - $ref: '#/components/schemas/Budget'
+            - type: 'null'
+    Dashboard:
+      type: object
+      required: [developer_id, month, name, budget, credits, daily]
+      properties:
+        developer_id: { type: string }
+        month: { type: string }
+        name: { type: string, description: Vazio para quem não está cadastrado }
+        budget:
+          oneOf:
+            - $ref: '#/components/schemas/Budget'
+            - type: 'null'
+        credits:
+          type: array
+          items: { $ref: '#/components/schemas/Credit' }
+        daily:
+          type: array
+          description: Só os dias com uso
+          items:
+            type: object
+            required: [date, total_cost_usd, by_tool]
+            properties:
+              date: { type: string, format: date }
+              total_cost_usd: { type: number }
+              by_tool:
+                type: object
+                additionalProperties: { type: number }
+    TeamUsage:
+      type: object
+      required: [month, budget, items]
+      properties:
+        month: { type: string }
+        budget: { $ref: '#/components/schemas/Budget' }
+        items:
+          type: array
+          items:
+            type: object
+            required: [developer_id, name, budget, by_tool]
+            properties:
+              developer_id: { type: string }
+              name: { type: string }
+              budget: { $ref: '#/components/schemas/Budget' }
+              by_tool:
+                type: object
+                additionalProperties: { $ref: '#/components/schemas/ToolUsage' }
+    Errors:
+      type: object
+      required: [errors]
+      properties:
+        errors:
+          type: array
+          items:
+            type: object
+            required: [message]
+            properties:
+              field: { type: string }
+              message: { type: string }
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok, unavailable] }

@@ -1,0 +1,15 @@
+<form class="card inline-form" [formGroup]="form" (ngSubmit)="submit()">
+  <h2>Cadastrar pessoa</h2>
+  <label
+    >ID <input formControlName="developer_id" placeholder="ex.: dev-321" autocomplete="off"
+  /></label>
+  <label>Nome <input formControlName="name" autocomplete="off" /></label>
+  <label>
+    Limite mensal (US$)
+    <input type="number" min="0" step="0.01" formControlName="monthly_limit_usd" />
+  </label>
+  <button type="submit" [disabled]="saving()">Cadastrar</button>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</form>
