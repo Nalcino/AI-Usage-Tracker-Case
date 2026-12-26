@@ -1,67 +1,62 @@
 .values {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  align-items: center;
-  justify-content: space-between;
+  gap: 2px 14px;
+  align-items: baseline;
 }
 
-.total {
-  color: var(--muted);
+.muted {
+  font-size: inherit;
 }
 
 .status {
-  margin-right: 10px;
-  padding: 2px 10px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  border-radius: 999px;
+  color: var(--level);
 }
 
+.percent {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cada situação define uma cor, usada no texto e na barra. */
 .ok {
-  color: #006c10;
-  background: #e7f6e9;
+  --level: var(--accent);
 }
 
 .warning {
-  color: #7a4d00;
-  background: #fff1d1;
+  --level: #855300;
 }
 
 .exceeded {
-  color: var(--danger);
-  background: #fdecea;
+  --level: var(--danger);
 }
 
 .track {
-  height: 10px;
-  margin: 10px 0;
+  height: 6px;
+  margin: 6px 0 8px;
   overflow: hidden;
-  background: #e7e9ee;
-  border-radius: 5px;
+  background: #e8e5da;
+  border-radius: 3px;
 }
 
-/* O espaço de 2px separa as ferramentas sem precisar de borda. */
 .fill {
-  display: flex;
-  gap: 2px;
   height: 100%;
+  background: var(--level);
 }
 
-.fill span {
-  flex: 1 1 0;
-}
-
-.single {
-  background: var(--navy);
-}
-
-ul {
+.tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
+  gap: 2px 16px;
   margin: 0;
-  padding: 0;
   font-size: 13px;
-  list-style: none;
+  color: var(--muted);
+}
+
+/* De onde vem o total: limite mensal mais créditos do mês. */
+.origin {
+  margin: 0 0 2px;
+  font-size: 13px;
 }

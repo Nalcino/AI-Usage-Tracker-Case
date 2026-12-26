@@ -1,0 +1,39 @@
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.unavailable {
+  color: var(--muted);
+}
+
+.reason {
+  margin-left: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.reason.danger {
+  font-weight: 600;
+  color: var(--danger);
+}

@@ -115,6 +115,20 @@ describe('AdminPage', () => {
     await respondTeam();
   });
 
+  it('explica que o crédito é somado ao limite', async () => {
+    const withCredit = makeDeveloper('dev-3', 'Zeca Dias', 10);
+    withCredit.budget = { ...withCredit.budget, credits_usd: 50, total_usd: 150 };
+    fixture.componentRef.instance['reload']();
+    http.expectOne((r) => r.method === 'GET').flush({ ...TEAM, items: [withCredit] });
+    await fixture.whenStable();
+
+    await click('Editar limite');
+    const text = element.querySelector('article')!.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('US$ 10,00 de US$ 150,00');
+    expect(text).toContain('Limite de US$ 100,00 + US$ 50,00 de crédito');
+    expect(text).toContain('Os créditos do mês (US$ 50,00) são somados a este valor.');
+  });
+
   it('mostra o motivo quando a API recusa o cadastro', async () => {
     const [id, name] = element.querySelectorAll('app-developer-form input');
     await fill(id, 'dev-1');

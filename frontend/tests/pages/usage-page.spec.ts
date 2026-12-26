@@ -136,7 +136,8 @@ describe('UsagePage', () => {
   it('mostra orçamento, créditos, dicas e o Claude sem consumo', async () => {
     await search();
     await respond();
-    expect(text()).toContain('US$ 93,80 de US$ 170,00');
+    expect(text()).toContain('de US$ 170,00');
+    expect(text()).toContain('Restam US$ 76,20.');
     expect(text()).toContain('Migração de projeto');
     expect(text()).toContain('Dicas de consumo inteligente');
     expect(text()).toContain('Claude Indisponível no momento');

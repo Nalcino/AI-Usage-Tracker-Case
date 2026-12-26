@@ -26,7 +26,11 @@
 .notice {
   margin: 0;
   padding: 10px 16px;
-  color: #006c10;
-  background: #e7f6e9;
-  border-radius: 8px;
+  color: #0b4f3d;
+  background: #d5ebe1;
+  border-radius: 6px;
+}
+
+.count {
+  margin: 0;
 }

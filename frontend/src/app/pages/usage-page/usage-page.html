@@ -7,52 +7,44 @@
 
 @switch (view.status) {
   @case ('idle') {
-    <p class="card message">Informe um ID e um mês para ver o consumo.</p>
+    <p class="message">Informe um ID e um mês para ver o consumo.</p>
   }
   @case ('loading') {
-    <p class="card message" role="status">Carregando consumo…</p>
+    <p class="message" role="status">Carregando consumo…</p>
   }
   @case ('empty') {
-    <p class="card message" role="status">
+    <p class="message" role="status">
       Nenhum evento encontrado para <strong>{{ view.developerId }}</strong>. Confira se o ID está
       correto.
     </p>
   }
   @case ('error') {
-    <div class="card message" role="alert">
+    <div class="message" role="alert">
       <p class="error">{{ view.message }}</p>
       <button type="button" class="secondary" (click)="retry()">Tentar novamente</button>
     </div>
   }
   @case ('success') {
-    <h2 class="result-title">
-      {{ view.dashboard?.name || view.summary.developer_id }} · {{ monthLabel(view.summary.month) }}
-    </h2>
-    @if (view.dashboard?.budget?.blocked) {
-      <p class="card blocked-notice" role="alert">
-        <strong>Uso de IA bloqueado:</strong> a cota de {{ monthLabel(view.summary.month) }} foi
-        atingida. Para liberar, a administração pode adicionar crédito ou aumentar o limite.
-      </p>
-    }
-    <app-summary-cards [summary]="view.summary" />
-    @if (view.dashboard; as dashboard) {
-      @if (dashboard.budget; as budget) {
-        <app-budget-card
-          [month]="view.summary.month"
-          [budget]="budget"
-          [byTool]="view.summary.by_tool"
-          [credits]="dashboard.credits"
-        />
-      }
-      <app-daily-chart [month]="view.summary.month" [daily]="dashboard.daily" />
-    } @else {
-      <p class="card muted">Não foi possível carregar o orçamento e o consumo diário.</p>
-    }
-    <app-tool-table
-      [byTool]="view.summary.by_tool"
-      [blocked]="view.dashboard?.budget?.blocked ?? false"
+    <app-statement
+      [name]="view.dashboard?.name || view.summary.developer_id"
+      [summary]="view.summary"
+      [budget]="view.dashboard?.budget ?? null"
+      [credits]="view.dashboard?.credits ?? []"
     />
-    <app-tips-box [month]="view.summary.month" />
+    <div class="columns">
+      @if (view.dashboard; as dashboard) {
+        <app-usage-calendar [month]="view.summary.month" [daily]="dashboard.daily" />
+      } @else {
+        <p class="section muted">Não foi possível carregar o orçamento e os dias de uso.</p>
+      }
+      <div>
+        <app-tool-list
+          [byTool]="view.summary.by_tool"
+          [blocked]="view.dashboard?.budget?.blocked ?? false"
+        />
+        <app-tips-box [month]="view.summary.month" />
+      </div>
+    </div>
     <app-event-list
       [events]="view.page.items"
       [hasMore]="!!view.page.next_token"

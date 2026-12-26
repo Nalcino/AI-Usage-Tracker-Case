@@ -1,31 +1,30 @@
-<div class="values">
-  <span>
-    <strong>{{ budget().spent_usd | currency: 'USD' }}</strong>
-    <span class="total"> de {{ budget().total_usd | currency: 'USD' }}</span>
-  </span>
-  <span>
-    <span class="status" [class]="status().level">{{ status().label }}</span>
-    <strong>{{ percent() | number: '1.0-0' }}%</strong>
-  </span>
-</div>
-
-<div class="track" aria-hidden="true">
-  <div class="fill" [style.width.%]="fillWidth()">
-    @for (segment of segments(); track segment.label) {
-      <span [style.flex-grow]="segment.cost" [style.background]="segment.color"></span>
-    } @empty {
-      <span class="single"></span>
+<div [class]="status().level">
+  <div class="values">
+    @if (showValues()) {
+      <span>
+        <strong>{{ budget().spent_usd | currency: 'USD' }}</strong>
+        <span class="muted"> de {{ budget().total_usd | currency: 'USD' }}</span>
+      </span>
     }
+    <span class="status">{{ status().label }}</span>
+    <span class="percent">{{ percent() | number: '1.0-0' }}%</span>
+  </div>
+  <div class="track" aria-hidden="true">
+    <div class="fill" [style.width.%]="fillWidth()"></div>
   </div>
 </div>
 
-@if (segments().length) {
-  <ul>
-    @for (segment of segments(); track segment.label) {
-      <li>
-        <span class="dot" [style.background]="segment.color"></span>{{ segment.label }}
-        <strong>{{ segment.cost | currency: 'USD' }}</strong>
-      </li>
+@if (budget().credits_usd > 0) {
+  <p class="origin">
+    Limite de {{ budget().monthly_limit_usd | currency: 'USD' }} +
+    {{ budget().credits_usd | currency: 'USD' }} de crédito
+  </p>
+}
+
+@if (tools().length) {
+  <p class="tools">
+    @for (tool of tools(); track tool.label) {
+      <span>{{ tool.label }} {{ tool.cost | currency: 'USD' }}</span>
     }
-  </ul>
+  </p>
 }

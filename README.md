@@ -6,7 +6,7 @@ Registra e consulta o consumo de ferramentas de IA (Devin, GitHub Copilot e Amaz
 
 | Consumo por pessoa | Administração |
 |---|---|
-| ![Tela de consumo da Ana Lima em dezembro de 2026, com custo total, orçamento, gráfico diário e tabela por ferramenta](docs/images/consumo.jpg) | ![Tela de administração com o consumo do time, o cadastro de pessoas e o orçamento de cada uma](docs/images/administracao.jpg) |
+| ![Tela de consumo da Ana Lima em dezembro de 2026, com o gasto, a cota, o calendário de uso e o consumo por ferramenta](docs/images/consumo.jpg) | ![Tela de administração com o consumo do time, o cadastro de pessoas e o orçamento de cada uma](docs/images/administracao.jpg) |
 
 <sub>Dados fictícios, criados pelo seed.</sub>
 
@@ -175,7 +175,7 @@ Uma tabela com quatro tipos de item. Os dois primeiros atendem ao case; os outro
 - **Limites extras:** `developer_id` de até 256 bytes e valores de até 1 trilhão, para que dados absurdos virem `400` e não erro do banco.
 - **A lista da tela mostra eventos de todos os meses**, pois o endpoint pedido não filtra por mês. Isso está escrito na tela.
 - **Camada `controller` e testes em pasta própria:** o usual em Go é `handler` e testes ao lado do código. Preferi a organização que uso no dia a dia. Em troca, os testes só acessam funções públicas, e por isso `ValidateEvent` e `Summarize` são exportadas.
-- **Gráfico em HTML e CSS, sem biblioteca:** é um só, e evita uma dependência. As cores foram conferidas para daltonismo, e os valores também aparecem em tabela.
+- **Consumo diário em calendário, sem biblioteca de gráficos:** mostra o ritmo do mês com HTML e CSS. Usa tons de um só verde, e o valor também aparece por escrito, para não depender da cor.
 
 **Diferenciais incluídos:** `409` para duplicados, paginação, logs em JSON com `request_id`, graceful shutdown, imagens multi-stage, CI, OpenAPI, Makefile e testes de integração.
 
@@ -206,8 +206,8 @@ Nada disto está implementado. Está na ordem em que eu faria:
 
 ## Como usei IA
 
-Usei o **Claude Code** durante todo o desenvolvimento, porque tinha pouca experiência com Go e Angular.
+Usei o **Claude Code** na maior parte do desenvolvimento, porque tinha pouca experiência com Go e fazia um tempo que não tinha contato com Angular.
 
-- **O que a IA fez:** preparou o ambiente, propôs a arquitetura e a modelagem, escreveu a maior parte do código, dos testes e desta documentação, e executou os testes.
-- **O que eu defini:** a organização em camadas (`model`, `controller`, `service`, `repository`), os testes em pasta própria, a descrição em cada função e o fluxo de branches. Também foi minha a ideia de ir além do case com o dashboard, a visão administrativa, a caixa de dicas e o bloqueio por cota. Avaliei e aprovei cada etapa antes de seguir.
+- **Como a IA participou:** trabalhei em desenvolvimento assistido. Discutimos a arquitetura e a modelagem, e ela escreveu a maior parte do código, dos testes e da documentação a partir das minhas definições. Eu testei, pedi ajustes e aprovei cada etapa.
+- **O que eu defini:** a organização em camadas (`model`, `controller`, `service`, `repository`), os testes em pasta própria, a descrição em cada função e o fluxo de branches. Também foi minha a ideia de ir além do case com o dashboard, a visão administrativa, a caixa de dicas e o bloqueio por cota.
 - **Exemplo de correção no processo:** um teste com um valor minúsculo (`1e-200`) mostrou que a API respondia `500` em vez de `400`. A validação foi corrigida e ganhou um teste.

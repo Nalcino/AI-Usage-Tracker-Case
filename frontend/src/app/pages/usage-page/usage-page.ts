@@ -3,17 +3,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subject, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 
-import { BudgetCard } from '../../components/budget-card/budget-card';
-import { DailyChart } from '../../components/daily-chart/daily-chart';
 import { EventList } from '../../components/event-list/event-list';
 import { SearchForm } from '../../components/search-form/search-form';
-import { SummaryCards } from '../../components/summary-cards/summary-cards';
+import { Statement } from '../../components/statement/statement';
 import { TipsBox } from '../../components/tips-box/tips-box';
-import { ToolTable } from '../../components/tool-table/tool-table';
+import { ToolList } from '../../components/tool-list/tool-list';
+import { UsageCalendar } from '../../components/usage-calendar/usage-calendar';
 import { Dashboard } from '../../models/budget.model';
 import { EventPage, UsageQuery, UsageSummary } from '../../models/usage.model';
 import { isNotFound, toErrorMessage } from '../../services/api-error';
-import { monthLabel } from '../../services/month';
 import { UsageService } from '../../services/usage.service';
 
 /** A tela está sempre em exatamente um destes estados. */
@@ -35,7 +33,7 @@ const LOAD_MORE_IDLE: LoadMoreState = { loading: false, error: '' };
 /** Tela de consumo de uma pessoa: faz as consultas, guarda o estado e o distribui aos componentes. */
 @Component({
   selector: 'app-usage-page',
-  imports: [SearchForm, SummaryCards, BudgetCard, DailyChart, ToolTable, TipsBox, EventList],
+  imports: [SearchForm, Statement, UsageCalendar, ToolList, TipsBox, EventList],
   templateUrl: './usage-page.html',
   styleUrl: './usage-page.css',
 })
@@ -48,7 +46,6 @@ export class UsagePage {
 
   protected readonly state = signal<ViewState>({ status: 'idle' });
   protected readonly more = signal<LoadMoreState>(LOAD_MORE_IDLE);
-  protected readonly monthLabel = monthLabel;
   protected readonly initialQuery = this.queryFromUrl();
 
   constructor() {

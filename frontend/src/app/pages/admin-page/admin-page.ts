@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
 
 import { BudgetBar } from '../../components/budget-bar/budget-bar';
-import { DeveloperCard } from '../../components/developer-card/developer-card';
+import { DeveloperRow } from '../../components/developer-row/developer-row';
 import { DeveloperForm } from '../../components/developer-form/developer-form';
 import { TeamUsage } from '../../models/budget.model';
 import { AdminService } from '../../services/admin.service';
@@ -21,7 +21,7 @@ type SortOrder = 'name' | 'spent' | 'percent';
 /** Visão administrativa: consumo do time, cadastro, limites e créditos. */
 @Component({
   selector: 'app-admin-page',
-  imports: [FormsModule, BudgetBar, DeveloperCard, DeveloperForm],
+  imports: [FormsModule, BudgetBar, DeveloperRow, DeveloperForm],
   templateUrl: './admin-page.html',
   styleUrl: './admin-page.css',
 })
