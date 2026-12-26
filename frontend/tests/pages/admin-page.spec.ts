@@ -115,6 +115,19 @@ describe('AdminPage', () => {
     await respondTeam();
   });
 
+  it('explica que a versão publicada é só para leitura', async () => {
+    await click('Adicionar crédito');
+    await click('Liberar crédito');
+    http
+      .expectOne((r) => r.method === 'POST')
+      .flush(
+        { errors: [{ field: '', message: 'Versão de demonstração: somente leitura.' }] },
+        { status: 403, statusText: 'Forbidden' },
+      );
+    await fixture.whenStable();
+    expect(element.textContent).toContain('Versão de demonstração: somente leitura.');
+  });
+
   it('mostra o motivo quando a API recusa o cadastro', async () => {
     const [id, name] = element.querySelectorAll('app-developer-form input');
     await fill(id, 'dev-1');
