@@ -28,6 +28,12 @@
     <h2 class="result-title">
       {{ view.dashboard?.name || view.summary.developer_id }} · {{ monthLabel(view.summary.month) }}
     </h2>
+    @if (view.dashboard?.budget?.blocked) {
+      <p class="card blocked-notice" role="alert">
+        <strong>Uso de IA bloqueado:</strong> a cota de {{ monthLabel(view.summary.month) }} foi
+        atingida. Para liberar, a administração pode adicionar crédito ou aumentar o limite.
+      </p>
+    }
     <app-summary-cards [summary]="view.summary" />
     @if (view.dashboard; as dashboard) {
       @if (dashboard.budget; as budget) {
@@ -42,7 +48,10 @@
     } @else {
       <p class="card muted">Não foi possível carregar o orçamento e o consumo diário.</p>
     }
-    <app-tool-table [byTool]="view.summary.by_tool" />
+    <app-tool-table
+      [byTool]="view.summary.by_tool"
+      [blocked]="view.dashboard?.budget?.blocked ?? false"
+    />
     <app-tips-box [month]="view.summary.month" />
     <app-event-list
       [events]="view.page.items"

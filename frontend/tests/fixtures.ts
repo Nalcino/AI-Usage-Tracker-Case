@@ -39,7 +39,13 @@ export function makeDashboard(): Dashboard {
     developer_id: 'dev-123',
     month: '2026-12',
     name: 'Ana Lima',
-    budget: { monthly_limit_usd: 120, credits_usd: 50, total_usd: 170, spent_usd: 93.8 },
+    budget: {
+      monthly_limit_usd: 120,
+      credits_usd: 50,
+      total_usd: 170,
+      spent_usd: 93.8,
+      blocked: false,
+    },
     credits: [
       {
         credit_id: 'c1',
@@ -61,7 +67,13 @@ export function makeDeveloper(id: string, name: string, spent: number): Develope
   return {
     developer_id: id,
     name,
-    budget: { monthly_limit_usd: 100, credits_usd: 0, total_usd: 100, spent_usd: spent },
+    budget: {
+      monthly_limit_usd: 100,
+      credits_usd: 0,
+      total_usd: 100,
+      spent_usd: spent,
+      blocked: spent >= 100,
+    },
     by_tool: { devin: { quantity: 1, cost_usd: spent, events: 1 } },
   };
 }

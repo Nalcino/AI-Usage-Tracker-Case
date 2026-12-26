@@ -37,6 +37,7 @@ const LOAD_MORE_IDLE: LoadMoreState = { loading: false, error: '' };
   selector: 'app-usage-page',
   imports: [SearchForm, SummaryCards, BudgetCard, DailyChart, ToolTable, TipsBox, EventList],
   templateUrl: './usage-page.html',
+  styleUrl: './usage-page.css',
 })
 export class UsagePage {
   private readonly usage = inject(UsageService);

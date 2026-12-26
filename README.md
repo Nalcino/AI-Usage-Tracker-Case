@@ -4,6 +4,12 @@ Registra e consulta o consumo de ferramentas de IA (Devin, GitHub Copilot e Amaz
 
 **API** em Go · **banco** DynamoDB, simulado pelo LocalStack · **tela** em Angular
 
+| Consumo por pessoa | Administração |
+|---|---|
+| ![Tela de consumo da Ana Lima em dezembro de 2026, com custo total, orçamento, gráfico diário e tabela por ferramenta](docs/images/consumo.jpg) | ![Tela de administração com o consumo do time, o cadastro de pessoas e o orçamento de cada uma](docs/images/administracao.jpg) |
+
+<sub>Dados fictícios, criados pelo seed.</sub>
+
 ## Como rodar
 
 Só é preciso ter Docker com Compose:
@@ -36,7 +42,7 @@ O seed cadastra 6 pessoas fictícias, 2 créditos e 259 eventos de julho a dezem
 | `make test-integration` | Gravação e consultas no DynamoDB do LocalStack | Go 1.27+ e Docker |
 | `make test-frontend` | Services, componentes e as duas páginas | Node 24 |
 
-`make help` lista os demais comandos. O [CI](.github/workflows/ci.yml) roda todos os testes e também sobe o ambiente completo com o seed.
+`make help` lista os demais comandos. O [CI](.github/workflows/ci.yml) roda todos os testes, valida o OpenAPI (`make lint-docs`) e também sobe o ambiente completo com o seed.
 
 ## Exemplos da API
 
@@ -84,13 +90,15 @@ Os quatro endpoints pedidos continuam como na especificação. O restante é um 
 | Rota | Uso |
 |---|---|
 | `GET /developers/{id}/dashboard?month=` | Orçamento, créditos e consumo por dia |
+| `GET /developers/{id}/access?month=` | Diz se a pessoa ainda pode usar as ferramentas de IA |
 | `GET /admin/developers?month=` | Consumo e orçamento de todo o time |
 | `POST /admin/developers` | Cadastra uma pessoa com limite mensal |
 | `PUT /admin/developers/{id}/limit` | Troca o limite mensal |
 | `POST /admin/developers/{id}/credits` | Libera crédito extra em um mês |
 
-- **Orçamento do mês = limite mensal + créditos do mês.** A tela avisa a partir de 80% e quando o limite é atingido.
-- **Passar do limite não bloqueia eventos.** O evento registra um uso que já aconteceu; recusá-lo só esconderia o gasto.
+- **Orçamento do mês = limite mensal + créditos do mês.** A tela avisa a partir de 80%.
+- **Ao atingir a cota, o uso fica bloqueado.** `/access` responde `"allowed": false`, e as telas mostram o bloqueio. Adicionar crédito ou aumentar o limite libera na hora, e cada mês começa com uma cota nova.
+- **O bloqueio acontece antes do uso, não no registro.** A ferramenta de IA consulta `/access` antes de atender. O `POST /events` continua aceitando eventos de quem está bloqueado, porque eles contam um uso que já aconteceu; recusá-los só esconderia o gasto.
 - **Eventos de quem não está cadastrado continuam aceitos**, como o case define. A pessoa só não tem orçamento nem aparece na administração.
 - **O crédito tem um `credit_id` gerado pela tela**, então repetir o envio não credita duas vezes.
 - **Conteúdo ilustrativo:** as promoções da caixa de dicas são fictícias. A linha "Claude" na tabela é só visual, e a API continua aceitando apenas as três ferramentas do case.
@@ -115,7 +123,7 @@ Navegador ──> Frontend (nginx :4200) ──/api──> API (Go :8080) ──
 │   └── tests/
 ├── infra/localstack/         # criação da tabela
 ├── scripts/seed.sh
-└── docs/openapi.yaml
+└── docs/                     # openapi.yaml e imagens deste README
 ```
 
 O service não conhece HTTP nem DynamoDB. Ele depende da interface `Repository`, o que permite testar as regras e as rotas com um repositório em memória.
@@ -167,26 +175,39 @@ Uma tabela com quatro tipos de item. Os dois primeiros atendem ao case; os outro
 - **Limites extras:** `developer_id` de até 256 bytes e valores de até 1 trilhão, para que dados absurdos virem `400` e não erro do banco.
 - **A lista da tela mostra eventos de todos os meses**, pois o endpoint pedido não filtra por mês. Isso está escrito na tela.
 - **Camada `controller` e testes em pasta própria:** o usual em Go é `handler` e testes ao lado do código. Preferi a organização que uso no dia a dia. Em troca, os testes só acessam funções públicas, e por isso `ValidateEvent` e `Summarize` são exportadas.
-
 - **Gráfico em HTML e CSS, sem biblioteca:** é um só, e evita uma dependência. As cores foram conferidas para daltonismo, e os valores também aparecem em tabela.
 
 **Diferenciais incluídos:** `409` para duplicados, paginação, logs em JSON com `request_id`, graceful shutdown, imagens multi-stage, CI, OpenAPI, Makefile e testes de integração.
 
-## Limitações e próximos passos
+## Limitações
 
 - **Resumo calculado a cada consulta:** lê todos os eventos do mês. Com volume alto, eu manteria totais por pessoa e mês, atualizados na mesma transação da gravação.
 - **Custos em `float64`:** suficiente aqui por causa do arredondamento final. Para cobrança, eu usaria decimal ou inteiros em frações de centavo.
-- **Sem autenticação, inclusive na administração:** qualquer pessoa consulta dados, altera limites e libera créditos. É aceitável só em uma demonstração local. Em produção, eu exigiria login, perfil de administração e registro de quem aprovou cada crédito.
+- **Sem autenticação, inclusive na administração:** qualquer pessoa consulta dados, altera limites e libera créditos. É aceitável só em uma demonstração local.
 - **A visão do time faz duas consultas por pessoa:** simples e suficiente para um time. Para muitas pessoas, usaria os totais mantidos na gravação.
+- **O bloqueio depende de quem consulta `/access`:** o projeto não está ligado às ferramentas reais. Usos simultâneos também podem passar um pouco da cota, porque o custo só é conhecido depois.
 - **O limite não tem histórico:** uma troca vale também para os meses passados.
 - **Sem persistência local:** os dados somem com `docker compose down`.
 - **Seletor de mês limitado aos últimos 24 meses** na tela; a API aceita qualquer mês.
 - **Observabilidade só com logs:** faltam métricas e rastreamento.
+- **OpenAPI mantido à mão:** o CI confere se o arquivo é válido, mas não se ele corresponde ao código.
+
+## Como eu evoluiria para produção
+
+Nada disto está implementado. Está na ordem em que eu faria:
+
+1. **Login e perfis de acesso:** cada pessoa vê o próprio consumo, e só a administração altera limites e créditos.
+2. **Histórico de alterações:** quem liberou cada crédito ou mudou um limite, quando e por quê.
+3. **Bloqueio nas ferramentas reais:** um intermediário na frente delas consulta `/access` antes de cada uso.
+4. **Coleta automática do consumo:** integração com as ferramentas, onde elas oferecerem esses dados, no lugar do envio manual. O `event_id` já permite reenviar sem contar duas vezes.
+5. **Avisos de orçamento:** mensagem para a pessoa e para a coordenação aos 80% e aos 100%.
+6. **Totais por pessoa e mês:** atualizados na gravação, para o dashboard e a visão do time não relerem todos os eventos.
+7. **Métricas, rastreamento e alertas:** para perceber falhas antes de quem usa.
 
 ## Como usei IA
 
 Usei o **Claude Code** durante todo o desenvolvimento, porque tinha pouca experiência com Go e Angular.
 
 - **O que a IA fez:** preparou o ambiente, propôs a arquitetura e a modelagem, escreveu a maior parte do código, dos testes e desta documentação, e executou os testes.
-- **O que eu defini:** a organização em camadas (`model`, `controller`, `service`, `repository`), os testes em pasta própria, a descrição em cada função e o fluxo de branches. Também foi minha a ideia de ir além do case com o dashboard, a visão administrativa e a caixa de dicas. Avaliei e aprovei cada etapa antes de seguir.
+- **O que eu defini:** a organização em camadas (`model`, `controller`, `service`, `repository`), os testes em pasta própria, a descrição em cada função e o fluxo de branches. Também foi minha a ideia de ir além do case com o dashboard, a visão administrativa, a caixa de dicas e o bloqueio por cota. Avaliei e aprovei cada etapa antes de seguir.
 - **Exemplo de correção no processo:** um teste com um valor minúsculo (`1e-200`) mostrou que a API respondia `500` em vez de `400`. A validação foi corrigida e ganhou um teste.

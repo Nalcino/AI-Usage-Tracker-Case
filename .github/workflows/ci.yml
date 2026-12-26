@@ -48,6 +48,17 @@ jobs:
       - run: npm test -- --watch=false
       - run: npm run build
 
+  docs:
+    name: Documentação (OpenAPI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Validar a especificação
+        run: make lint-docs
+
   compose:
     name: Ambiente completo
     runs-on: ubuntu-latest

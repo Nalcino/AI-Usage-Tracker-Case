@@ -45,6 +45,7 @@ type Budget struct {
 	CreditsUSD      float64 `json:"credits_usd"`
 	TotalUSD        float64 `json:"total_usd"`
 	SpentUSD        float64 `json:"spent_usd"`
+	Blocked         bool    `json:"blocked"` // cota da pessoa atingida; sempre false no total do time
 }
 
 // DeveloperUsage é uma linha da visão administrativa.
@@ -60,6 +61,15 @@ type TeamUsage struct {
 	Month  string           `json:"month"`
 	Budget Budget           `json:"budget"`
 	Items  []DeveloperUsage `json:"items"`
+}
+
+// Access responde se uma pessoa ainda pode usar as ferramentas de IA no mês.
+type Access struct {
+	DeveloperID string  `json:"developer_id"`
+	Month       string  `json:"month"`
+	Allowed     bool    `json:"allowed"`
+	Reason      string  `json:"reason"` // vazio quando o uso está liberado
+	Budget      *Budget `json:"budget"` // null quando a pessoa não está cadastrada
 }
 
 // DailyUsage é o custo de um dia, separado por ferramenta.

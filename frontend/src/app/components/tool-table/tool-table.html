@@ -16,14 +16,19 @@
       <tbody>
         @for (row of rows(); track row.label) {
           <tr>
-            <td>{{ row.label }}</td>
+            <td>
+              {{ row.label }}
+              @if (blocked()) {
+                <span class="reason danger">Bloqueado</span>
+              }
+            </td>
             <td class="number">{{ row.quantity | number }} {{ row.unit }}</td>
             <td class="number">{{ row.events | number }}</td>
             <td class="number">{{ row.cost_usd | currency: 'USD' }}</td>
           </tr>
         }
-        @for (tool of blocked; track tool.label) {
-          <tr class="blocked">
+        @for (tool of unavailable; track tool.label) {
+          <tr class="unavailable">
             <td>
               {{ tool.label }} <span class="reason">{{ tool.reason }}</span>
             </td>

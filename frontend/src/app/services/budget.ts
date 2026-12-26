@@ -16,8 +16,11 @@ export function usedPercent({ spent_usd, total_usd }: Budget): number {
   return (spent_usd / total_usd) * 100;
 }
 
-/** Classifica o orçamento conforme o percentual usado. */
+/** Classifica o orçamento. Quem decide o bloqueio é a API; aqui só escolhemos o texto. */
 export function budgetStatus(budget: Budget): BudgetStatus {
+  if (budget.blocked) {
+    return { level: 'exceeded', label: '✕ Bloqueado' };
+  }
   const percent = usedPercent(budget);
   if (percent >= 100) {
     return { level: 'exceeded', label: '✕ Limite atingido' };

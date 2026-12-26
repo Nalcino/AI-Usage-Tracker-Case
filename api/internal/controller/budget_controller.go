@@ -16,6 +16,16 @@ func (c *Controller) getDashboard(w http.ResponseWriter, r *http.Request) {
 	c.writeJSON(w, r, http.StatusOK, dashboard)
 }
 
+// getAccess atende GET /developers/{developer_id}/access.
+func (c *Controller) getAccess(w http.ResponseWriter, r *http.Request) {
+	access, err := c.service.Access(r.Context(), r.PathValue("developer_id"), r.URL.Query().Get("month"))
+	if err != nil {
+		c.handleError(w, r, err)
+		return
+	}
+	c.writeJSON(w, r, http.StatusOK, access)
+}
+
 // getTeamUsage atende GET /admin/developers.
 func (c *Controller) getTeamUsage(w http.ResponseWriter, r *http.Request) {
 	team, err := c.service.TeamUsage(r.Context(), r.URL.Query().Get("month"))

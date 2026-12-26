@@ -1,4 +1,4 @@
-.blocked td {
+.unavailable td {
   color: var(--muted);
 }
 
@@ -10,4 +10,9 @@
   color: var(--muted);
   background: #eef0f4;
   border-radius: 999px;
+}
+
+.reason.danger {
+  color: var(--danger);
+  background: #fdecea;
 }

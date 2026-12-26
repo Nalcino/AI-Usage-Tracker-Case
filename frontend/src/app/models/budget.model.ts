@@ -6,6 +6,7 @@ export interface Budget {
   credits_usd: number;
   total_usd: number;
   spent_usd: number;
+  blocked: boolean; // cota da pessoa atingida; sempre false no total do time
 }
 
 /** Valor extra liberado para uma pessoa em um mês. */

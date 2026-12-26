@@ -7,7 +7,13 @@ import { makeDeveloper } from '../fixtures';
 
 const TEAM = {
   month: '2026-12',
-  budget: { monthly_limit_usd: 200, credits_usd: 0, total_usd: 200, spent_usd: 130 },
+  budget: {
+    monthly_limit_usd: 200,
+    credits_usd: 0,
+    total_usd: 200,
+    spent_usd: 130,
+    blocked: false,
+  },
   items: [makeDeveloper('dev-1', 'Fábio Nunes', 100), makeDeveloper('dev-2', 'Ana Lima', 30)],
 };
 
@@ -60,7 +66,7 @@ describe('AdminPage', () => {
 
   it('lista por nome e busca sem acento', async () => {
     expect(names()).toEqual(['Ana Lima', 'Fábio Nunes']);
-    expect(element.textContent).toContain('Limite atingido');
+    expect(element.textContent).toContain('Bloqueado');
 
     await fill(element.querySelector('input[type=search]')!, 'fabio');
     expect(names()).toEqual(['Fábio Nunes']);

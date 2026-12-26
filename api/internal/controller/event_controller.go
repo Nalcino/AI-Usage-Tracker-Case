@@ -37,6 +37,7 @@ func New(svc *service.Service, logger *slog.Logger) http.Handler {
 
 	// Extras do case: dashboard e visão administrativa.
 	mux.HandleFunc("GET /developers/{developer_id}/dashboard", c.getDashboard)
+	mux.HandleFunc("GET /developers/{developer_id}/access", c.getAccess)
 	mux.HandleFunc("GET /admin/developers", c.getTeamUsage)
 	mux.HandleFunc("POST /admin/developers", c.createDeveloper)
 	mux.HandleFunc("PUT /admin/developers/{developer_id}/limit", c.updateLimit)

@@ -7,6 +7,7 @@ const budget = (total_usd: number, spent_usd: number): Budget => ({
   credits_usd: 0,
   total_usd,
   spent_usd,
+  blocked: false,
 });
 
 describe('orçamento', () => {
@@ -14,6 +15,10 @@ describe('orçamento', () => {
     expect(budgetStatus(budget(100, 79.9)).level).toBe('ok');
     expect(budgetStatus(budget(100, 80)).level).toBe('warning');
     expect(budgetStatus(budget(100, 100)).level).toBe('exceeded');
+  });
+
+  it('mostra o bloqueio decidido pela API', () => {
+    expect(budgetStatus({ ...budget(100, 100), blocked: true }).label).toContain('Bloqueado');
   });
 
   it('não divide por zero quando não há orçamento', () => {

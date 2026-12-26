@@ -142,6 +142,24 @@ describe('UsagePage', () => {
     expect(text()).toContain('Claude Indisponível no momento');
   });
 
+  it('avisa e marca as ferramentas quando a cota é atingida', async () => {
+    await search();
+    await respond();
+    expect(text()).not.toContain('Uso de IA bloqueado');
+
+    await search();
+    const dashboard = makeDashboard();
+    dashboard.budget!.blocked = true;
+    pending('/summary').at(-1)!.flush(makeSummary());
+    pending('/events')
+      .at(-1)!
+      .flush(makePage(['e1']));
+    pending('/dashboard').at(-1)!.flush(dashboard);
+    await fixture.whenStable();
+    expect(text()).toContain('Uso de IA bloqueado: a cota de dezembro de 2026 foi atingida.');
+    expect(text()).toContain('Devin Bloqueado');
+  });
+
   it('continua funcionando se só o dashboard falhar', async () => {
     await search();
     pending('/summary')[0].flush(makeSummary());

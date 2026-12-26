@@ -13,7 +13,7 @@ import (
 func TestCalculateBudget(t *testing.T) {
 	credits := []model.Credit{{AmountUSD: 0.1}, {AmountUSD: 0.2}}
 	got := service.CalculateBudget(100, credits, 120)
-	want := model.Budget{MonthlyLimitUSD: 100, CreditsUSD: 0.3, TotalUSD: 100.3, SpentUSD: 120}
+	want := model.Budget{MonthlyLimitUSD: 100, CreditsUSD: 0.3, TotalUSD: 100.3, SpentUSD: 120, Blocked: true}
 	if got != want {
 		t.Errorf("orçamento = %+v, esperado %+v", got, want)
 	}

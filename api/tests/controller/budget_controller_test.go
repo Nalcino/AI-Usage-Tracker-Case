@@ -91,7 +91,7 @@ func TestAdminFlow(t *testing.T) {
 		}
 	}
 
-	budget := `{"monthly_limit_usd":100,"credits_usd":50,"total_usd":150,"spent_usd":0.2}`
+	budget := `{"monthly_limit_usd":100,"credits_usd":50,"total_usd":150,"spent_usd":0.2,"blocked":false}`
 	_, team := call(t, api, "GET", "/admin/developers?month=2026-12", "")
 	want := `{"month":"2026-12","budget":` + budget + `,"items":[{"developer_id":"dev-1","name":"Ana Lima","budget":` + budget +
 		`,"by_tool":{"copilot":{"quantity":5,"cost_usd":0.2,"events":1}}}]}`
@@ -111,6 +111,45 @@ func TestAdminFlow(t *testing.T) {
 	_, november := call(t, api, "GET", "/developers/dev-1/dashboard?month=2026-11", "")
 	if !strings.Contains(november, `"credits_usd":0,"total_usd":100`) {
 		t.Errorf("novembro não deveria ter o crédito de dezembro: %s", november)
+	}
+}
+
+// TestAccess: a cota atingida bloqueia o uso, o crédito libera e o evento continua sendo aceito.
+func TestAccess(t *testing.T) {
+	api := newAPI(seededRepo())
+	const path = "/developers/dev-1/access?month=2026-12"
+
+	// Sem cadastro não há cota.
+	want := `{"developer_id":"dev-1","month":"2026-12","allowed":true,"reason":"","budget":null}`
+	if status, body := call(t, api, "GET", path, ""); status != 200 || body != want {
+		t.Fatalf("sem cadastro: %d %s", status, body)
+	}
+
+	// O limite é igual ao gasto do mês (0.2): chegar ao total já bloqueia.
+	call(t, api, "POST", "/admin/developers", `{"developer_id":"dev-1","name":"Ana Lima","monthly_limit_usd":0.2}`)
+	want = `{"developer_id":"dev-1","month":"2026-12","allowed":false,"reason":"Cota mensal atingida",` +
+		`"budget":{"monthly_limit_usd":0.2,"credits_usd":0,"total_usd":0.2,"spent_usd":0.2,"blocked":true}}`
+	if status, body := call(t, api, "GET", path, ""); status != 200 || body != want {
+		t.Fatalf("cota atingida: %d %s", status, body)
+	}
+
+	// O bloqueio vale para o uso, não para o registro do que já foi usado.
+	event := `{"event_id":"22222222-2222-4222-8222-222222222222","developer_id":"dev-1","tool":"devin","quantity":1,"cost_usd":1,"timestamp":"2026-12-19T10:00:00Z"}`
+	if status, body := call(t, api, "POST", "/events", event); status != 201 {
+		t.Fatalf("evento de pessoa bloqueada: %d %s", status, body)
+	}
+
+	call(t, api, "POST", "/admin/developers/dev-1/credits", creditBody)
+	if _, body := call(t, api, "GET", path, ""); !strings.Contains(body, `"allowed":true`) {
+		t.Errorf("o crédito deveria liberar o uso: %s", body)
+	}
+
+	// Cada mês tem sua própria cota.
+	if _, body := call(t, api, "GET", "/developers/dev-1/access?month=2027-01", ""); !strings.Contains(body, `"allowed":true`) {
+		t.Errorf("a cota deveria renovar no mês seguinte: %s", body)
+	}
+	if status, _ := call(t, api, "GET", "/developers/dev-1/access?month=abc", ""); status != 400 {
+		t.Errorf("mês inválido: status = %d, esperado 400", status)
 	}
 }
 

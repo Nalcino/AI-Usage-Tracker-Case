@@ -91,26 +91,64 @@ func (s *Service) TeamUsage(ctx context.Context, monthParam string) (model.TeamU
 
 	team := model.TeamUsage{Month: month, Items: make([]model.DeveloperUsage, 0, len(developers))}
 	for _, developer := range developers {
-		events, err := s.repo.ListByMonth(ctx, developer.DeveloperID, month)
+		usage, err := s.developerUsage(ctx, developer, month)
 		if err != nil {
 			return model.TeamUsage{}, err
 		}
-		credits, err := s.repo.ListCredits(ctx, developer.DeveloperID, month)
-		if err != nil {
-			return model.TeamUsage{}, err
-		}
-
-		summary := Summarize(developer.DeveloperID, month, events)
-		budget := CalculateBudget(developer.MonthlyLimitUSD, credits, summary.TotalCostUSD)
-		team.Items = append(team.Items, model.DeveloperUsage{
-			DeveloperID: developer.DeveloperID,
-			Name:        developer.Name,
-			Budget:      budget,
-			ByTool:      summary.ByTool,
-		})
-		team.Budget = addBudgets(team.Budget, budget)
+		team.Items = append(team.Items, usage)
+		team.Budget = addBudgets(team.Budget, usage.Budget)
 	}
 	return team, nil
+}
+
+// Access diz se a pessoa ainda pode usar as ferramentas de IA. Deve ser consultado antes do uso.
+func (s *Service) Access(ctx context.Context, developerID, monthParam string) (model.Access, error) {
+	var errs fieldErrors
+	developerID = parseDeveloperID(developerID, &errs)
+	month := parseMonth(monthParam, s.now(), &errs)
+	if err := errs.asError(); err != nil {
+		return model.Access{}, err
+	}
+
+	access := model.Access{DeveloperID: developerID, Month: month, Allowed: true}
+	developer, err := s.repo.GetDeveloper(ctx, developerID)
+	if errors.Is(err, model.ErrDeveloperNotRegistered) {
+		// Sem cadastro não há cota, então não há o que bloquear.
+		return access, nil
+	}
+	if err != nil {
+		return model.Access{}, err
+	}
+
+	usage, err := s.developerUsage(ctx, developer, month)
+	if err != nil {
+		return model.Access{}, err
+	}
+	access.Budget = &usage.Budget
+	if usage.Budget.Blocked {
+		access.Allowed = false
+		access.Reason = "Cota mensal atingida"
+	}
+	return access, nil
+}
+
+// developerUsage busca eventos e créditos do mês e calcula o orçamento de uma pessoa.
+func (s *Service) developerUsage(ctx context.Context, developer model.Developer, month string) (model.DeveloperUsage, error) {
+	events, err := s.repo.ListByMonth(ctx, developer.DeveloperID, month)
+	if err != nil {
+		return model.DeveloperUsage{}, err
+	}
+	credits, err := s.repo.ListCredits(ctx, developer.DeveloperID, month)
+	if err != nil {
+		return model.DeveloperUsage{}, err
+	}
+	summary := Summarize(developer.DeveloperID, month, events)
+	return model.DeveloperUsage{
+		DeveloperID: developer.DeveloperID,
+		Name:        developer.Name,
+		Budget:      CalculateBudget(developer.MonthlyLimitUSD, credits, summary.TotalCostUSD),
+		ByTool:      summary.ByTool,
+	}, nil
 }
 
 // Dashboard reúne orçamento, créditos e consumo diário de uma pessoa no mês.
@@ -158,7 +196,7 @@ func (s *Service) Dashboard(ctx context.Context, developerID, monthParam string)
 	return dashboard, nil
 }
 
-// CalculateBudget soma limite e créditos e os compara com o gasto do mês.
+// CalculateBudget soma limite e créditos e bloqueia quando o gasto do mês chega ao total.
 func CalculateBudget(limit float64, credits []model.Credit, spent float64) model.Budget {
 	budget := model.Budget{MonthlyLimitUSD: limit, SpentUSD: spent}
 	for _, credit := range credits {
@@ -166,6 +204,7 @@ func CalculateBudget(limit float64, credits []model.Credit, spent float64) model
 	}
 	budget.CreditsUSD = round(budget.CreditsUSD, 2)
 	budget.TotalUSD = round(limit+budget.CreditsUSD, 2)
+	budget.Blocked = budget.SpentUSD >= budget.TotalUSD
 	return budget
 }
 

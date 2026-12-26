@@ -1,4 +1,4 @@
-.PHONY: help up down logs seed test test-api test-integration test-frontend
+.PHONY: help up down logs seed test test-api test-integration test-frontend lint-docs
 
 help: ## Lista os comandos
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -26,3 +26,6 @@ test-integration: ## Testes do repositório com o LocalStack (requer Go)
 
 test-frontend: ## Testes do frontend (requer Node)
 	cd frontend && npm ci --no-audit --no-fund && npm test -- --watch=false
+
+lint-docs: ## Valida o docs/openapi.yaml (requer Node)
+	npx --yes @redocly/cli@2.99.0 lint docs/openapi.yaml

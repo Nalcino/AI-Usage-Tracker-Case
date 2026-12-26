@@ -109,6 +109,25 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/InternalError' }
+  /developers/{developer_id}/access:
+    get:
+      operationId: getAccess
+      tags: [Administração]
+      summary: Diz se a pessoa ainda pode usar as ferramentas de IA
+      description: >-
+        Deve ser consultado antes do uso. Quem não está cadastrado não tem cota e fica liberado.
+        O registro em POST /events não é afetado pelo bloqueio.
+      parameters:
+        - $ref: '#/components/parameters/DeveloperId'
+        - $ref: '#/components/parameters/Month'
+      responses:
+        '200':
+          description: Situação da pessoa no mês
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Access' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
   /admin/developers:
     get:
       operationId: getTeamUsage
@@ -326,12 +345,26 @@ components:
             created_at: { type: string, format: date-time }
     Budget:
       type: object
-      required: [monthly_limit_usd, credits_usd, total_usd, spent_usd]
+      required: [monthly_limit_usd, credits_usd, total_usd, spent_usd, blocked]
       properties:
         monthly_limit_usd: { type: number }
         credits_usd: { type: number }
         total_usd: { type: number, description: Limite mais créditos }
         spent_usd: { type: number }
+        blocked: { type: boolean, description: Cota da pessoa atingida; sempre false no total do time }
+    Access:
+      type: object
+      required: [developer_id, month, allowed, reason, budget]
+      properties:
+        developer_id: { type: string }
+        month: { type: string }
+        allowed: { type: boolean }
+        reason: { type: string, description: Vazio quando o uso está liberado, examples: [Cota mensal atingida] }
+        budget:
+          description: Null para quem não está cadastrado
+          oneOf:
+            - $ref: '#/components/schemas/Budget'
+            - type: 'null'
     Dashboard:
       type: object
       required: [developer_id, month, name, budget, credits, daily]
