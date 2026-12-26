@@ -1,21 +1,20 @@
-<article class="card">
-  <div class="heading">
+<article>
+  <div class="line">
     <h2>
       {{ developer().name }} <small>{{ developer().developer_id }}</small>
     </h2>
+    <app-budget-bar [budget]="developer().budget" [byTool]="developer().by_tool" />
     <div class="actions">
       <a
-        class="button secondary"
+        class="link"
         routerLink="/"
         [queryParams]="{ developer: developer().developer_id, month: month() }"
         >Ver detalhes</a
       >
-      <button type="button" class="secondary" (click)="openLimit()">Editar limite</button>
-      <button type="button" class="secondary" (click)="openCredit()">Adicionar crédito</button>
+      <button type="button" class="link" (click)="openLimit()">Editar limite</button>
+      <button type="button" class="link" (click)="openCredit()">Adicionar crédito</button>
     </div>
   </div>
-
-  <app-budget-bar [budget]="developer().budget" [byTool]="developer().by_tool" />
 
   @switch (panel()) {
     @case ('limit') {
@@ -26,6 +25,12 @@
         </label>
         <button type="submit" [disabled]="saving()">Salvar limite</button>
         <button type="button" class="secondary" (click)="close()">Cancelar</button>
+        @if (developer().budget.credits_usd > 0) {
+          <p class="hint">
+            Os créditos do mês ({{ developer().budget.credits_usd | currency: 'USD' }}) são somados
+            a este valor.
+          </p>
+        }
       </form>
     }
     @case ('credit') {

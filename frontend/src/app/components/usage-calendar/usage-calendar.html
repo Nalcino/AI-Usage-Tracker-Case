@@ -1,0 +1,46 @@
+<section class="section">
+  <h2>Dias de uso</h2>
+
+  @if (daily().length) {
+    <div class="grid" aria-hidden="true">
+      @for (weekday of weekdays; track weekday) {
+        <span class="weekday">{{ weekday }}</span>
+      }
+    </div>
+    <div class="grid">
+      @for (day of days(); track day.day) {
+        @if (day.total) {
+          <button
+            type="button"
+            class="day"
+            [class]="'level-' + day.level"
+            [class.selected]="day.day === selected().day"
+            [style.grid-column-start]="$first ? firstColumn() : null"
+            [attr.aria-label]="'Dia ' + day.day + ': ' + (day.total | currency: 'USD')"
+            [attr.aria-pressed]="day.day === selected().day"
+            (mouseenter)="selected.set(day)"
+            (focus)="selected.set(day)"
+            (click)="selected.set(day)"
+          >
+            {{ day.day }}
+            <small>{{ day.total | number: '1.2-2' }}</small>
+          </button>
+        } @else {
+          <span class="day" [style.grid-column-start]="$first ? firstColumn() : null">{{
+            day.day
+          }}</span>
+        }
+      }
+    </div>
+
+    <p class="detail" aria-live="polite">
+      <strong>Dia {{ selected().day }}: {{ selected().total | currency: 'USD' }}</strong>
+      @for (part of selected().parts; track part.label) {
+        <span>{{ part.label }} {{ part.cost | currency: 'USD' }}</span>
+      }
+    </p>
+    <p class="muted">Valores em dólar. Quanto mais forte o verde, maior o gasto do dia.</p>
+  } @else {
+    <p class="muted">Nenhum consumo registrado neste mês.</p>
+  }
+</section>

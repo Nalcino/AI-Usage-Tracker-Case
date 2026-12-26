@@ -6,14 +6,14 @@ import { TOOLS, Tool, UsageSummary } from '../../models/usage.model';
 /** Ferramentas exibidas sem consumo, só com o motivo. Não existem na API. */
 const UNAVAILABLE_TOOLS = [{ label: 'Claude', reason: 'Indisponível no momento' }];
 
-/** Tabela com o consumo do mês separado por ferramenta. */
+/** Lista com o consumo do mês separado por ferramenta. */
 @Component({
-  selector: 'app-tool-table',
+  selector: 'app-tool-list',
   imports: [CurrencyPipe, DecimalPipe],
-  templateUrl: './tool-table.html',
-  styleUrl: './tool-table.css',
+  templateUrl: './tool-list.html',
+  styleUrl: './tool-list.css',
 })
-export class ToolTable {
+export class ToolList {
   readonly byTool = input.required<UsageSummary['by_tool']>();
   /** Marca as ferramentas quando a cota da pessoa foi atingida. */
   readonly blocked = input(false);

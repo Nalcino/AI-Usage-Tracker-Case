@@ -1,0 +1,51 @@
+<section>
+  <h2>{{ name() }} · {{ month() }}</h2>
+
+  <p class="spent">
+    <strong>{{ summary().total_cost_usd | currency: 'USD' }}</strong>
+    @if (budget(); as budget) {
+      <span> de {{ budget.total_usd | currency: 'USD' }}</span>
+    }
+  </p>
+
+  @if (budget(); as budget) {
+    @if (budget.blocked) {
+      <p class="blocked" role="alert">
+        <strong>Uso de IA bloqueado:</strong> a cota de {{ month() }} foi atingida. Para liberar, a
+        administração pode adicionar crédito ou aumentar o limite.
+      </p>
+    }
+    <app-budget-bar [budget]="budget" [showValues]="false" />
+    <p>
+      @if (remaining() < 0) {
+        A cota foi ultrapassada em {{ -remaining() | currency: 'USD' }}.
+      } @else {
+        Restam {{ remaining() | currency: 'USD' }}.
+      }
+      @if (forecast(); as forecast) {
+        No ritmo atual, o mês fecha em {{ forecast.projectedUsd | currency: 'USD' }}. A cota renova
+        em {{ forecast.daysToRenewal }} {{ forecast.daysToRenewal === 1 ? 'dia' : 'dias' }}.
+      }
+    </p>
+  }
+
+  <p class="muted">
+    {{ summary().total_events | number }} {{ summary().total_events === 1 ? 'evento' : 'eventos' }}
+    @if (summary().last_activity; as last) {
+      no mês, o último em {{ last | date: 'dd/MM/yyyy HH:mm' : 'UTC' }} (UTC)
+    }
+  </p>
+
+  @if (credits().length) {
+    <h3>Créditos recebidos</h3>
+    <ul>
+      @for (credit of credits(); track credit.credit_id) {
+        <li>
+          <span>{{ credit.reason || 'Crédito extra' }}</span>
+          <span class="date">{{ credit.created_at | date: 'dd/MM/yyyy' : 'UTC' }}</span>
+          <strong>+ {{ credit.amount_usd | currency: 'USD' }}</strong>
+        </li>
+      }
+    </ul>
+  }
+</section>

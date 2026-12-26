@@ -1,6 +1,13 @@
 aside {
-  background: #fff7ef;
-  border-color: #f6cfa8;
+  margin-top: 24px;
+  padding: 16px 18px;
+  background: #eaf2ec;
+  border-radius: 6px;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
 }
 
 p {

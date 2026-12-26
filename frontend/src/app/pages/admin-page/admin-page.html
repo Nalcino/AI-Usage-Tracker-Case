@@ -16,21 +16,21 @@
 
 @let current = load();
 @if (current.status === 'error') {
-  <div class="card message" role="alert">
+  <div class="message" role="alert">
     <p class="error">{{ current.message }}</p>
     <button type="button" class="secondary" (click)="reload()">Tentar novamente</button>
   </div>
 }
 
 @if (team(); as team) {
-  <section class="card">
+  <section class="section">
     <h2>Consumo do time</h2>
     <app-budget-bar [budget]="team.budget" [byTool]="byTool()" />
   </section>
 
   <app-developer-form (created)="reload($event + ' agora faz parte do time.')" />
 
-  <div class="inline-form">
+  <div class="section inline-form">
     <label>
       Buscar por nome ou ID
       <input type="search" [ngModel]="search()" (ngModelChange)="search.set($event)" />
@@ -45,14 +45,16 @@
     </label>
   </div>
 
-  <p class="muted">
+  <p class="muted count">
     {{ developers().length }} {{ developers().length === 1 ? 'pessoa' : 'pessoas' }}
   </p>
-  @for (developer of developers(); track developer.developer_id) {
-    <app-developer-card [developer]="developer" [month]="month()" (changed)="reload($event)" />
-  } @empty {
-    <p class="card message">Nenhuma pessoa encontrada.</p>
-  }
+  <div>
+    @for (developer of developers(); track developer.developer_id) {
+      <app-developer-row [developer]="developer" [month]="month()" (changed)="reload($event)" />
+    } @empty {
+      <p class="message">Nenhuma pessoa encontrada.</p>
+    }
+  </div>
 } @else if (current.status === 'loading') {
-  <p class="card message" role="status">Carregando time…</p>
+  <p class="message" role="status">Carregando time…</p>
 }

@@ -1,7 +1,6 @@
-/* Aviso de cota atingida, no topo do resultado. */
-.blocked-notice {
-  margin: 0;
-  color: var(--danger);
-  background: #fdecea;
-  border-color: var(--danger);
+/* Calendário de um lado, ferramentas e dicas do outro; uma coluna só no celular. */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 28px 48px;
 }

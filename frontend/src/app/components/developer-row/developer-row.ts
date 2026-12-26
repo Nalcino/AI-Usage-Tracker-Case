@@ -1,3 +1,4 @@
+import { CurrencyPipe } from '@angular/common';
 import { Component, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -11,12 +12,12 @@ import { BudgetBar } from '../budget-bar/budget-bar';
 
 /** Uma pessoa na visão administrativa, com as ações de limite e crédito. */
 @Component({
-  selector: 'app-developer-card',
-  imports: [ReactiveFormsModule, RouterLink, BudgetBar],
-  templateUrl: './developer-card.html',
-  styleUrl: './developer-card.css',
+  selector: 'app-developer-row',
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, BudgetBar],
+  templateUrl: './developer-row.html',
+  styleUrl: './developer-row.css',
 })
-export class DeveloperCard {
+export class DeveloperRow {
   private readonly admin = inject(AdminService);
   private readonly builder = inject(NonNullableFormBuilder);
 
